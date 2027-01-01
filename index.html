@@ -269,10 +269,7 @@
       <div class="ctrl">
         <div>
           <label for="loc" data-en="Place">Municipio o ciudad</label>
-          <div style="display:flex;gap:5px;">
-            <input list="ciu" id="loc" type="text" value="Granada" placeholder="Cualquier ciudad" style="flex:1;min-width:0;">
-            <button id="geo" class="btn-s" title="Usar mi ubicación" aria-label="Usar mi ubicación">◎</button>
-          </div>
+          <input list="ciu" id="loc" type="text" value="Granada" autocomplete="off">
           <datalist id="ciu"></datalist>
         </div>
         <div>
@@ -322,7 +319,7 @@
       <div class="panel">
         <div class="lhead">
           <h2 data-en="Recorded earthquakes">Sismos registrados</h2>
-          <div style="display:flex;gap:7px;align-items:center">
+          <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center">
             <span id="count" style="font-size:11px;color:var(--ink-dim)"></span>
             <select id="orden" title="Ordenar" data-en-title="Sort by">
               <option value="time" data-en="Most recent">Recientes</option>
@@ -430,12 +427,10 @@
       <p><b>Tu navegador pide los datos directamente a otros servicios.</b> Todos reciben tu dirección IP y los datos
       técnicos habituales de una visita. Al abrir la página ya se consulta Granada o la última zona que miraste. Esto es lo que recibe cada uno:</p>
       <ul>
-        <li><b>EMSC (SeismicPortal) y USGS</b>, catálogos de sismos: las coordenadas del centro de la zona, el radio, las fechas y
+        <li><b>EMSC (SeismicPortal) y USGS</b>, catálogos de sismos: las coordenadas del lugar elegido, el radio, las fechas y
         la magnitud mínima. En Europa y el Mediterráneo se pregunta primero a EMSC; en el resto, a USGS. Si uno falla, se prueba
         el otro. En la comparación con grandes terremotos lejanos, USGS recibe la región, las fechas y la magnitud.</li>
         <li><b>OpenStreetMap</b>, mapa de fondo: qué partes del mapa se cargan, también al moverlo o ampliarlo. Eso indica la zona que estás viendo.</li>
-        <li><b>Nominatim (OpenStreetMap)</b>, buscador de lugares: el nombre que escribes, si no está en la lista de la página.
-        Si pulsas «Usar mi ubicación» y das permiso, recibe tus coordenadas redondeadas a dos decimales, en torno a 1 km.</li>
         <li><b>Google Fonts</b>, tipos de letra, <b>Cloudflare (cdnjs)</b>, librería del mapa, y <b>GitHub Pages</b>, alojamiento:
         no reciben la zona buscada.</li>
       </ul>
@@ -444,6 +439,8 @@
       <p><b>En tu navegador se guardan</b> la última zona, el radio, el periodo, la magnitud, las opciones de la lista, del mapa y de los grupos, y el
       idioma si lo cambias. Sirven para recordarlos en la próxima visita y no se envían a ningún servidor mío. Puedes borrarlos desde los datos del
       sitio. El navegador también puede guardar copias temporales del mapa y de otros archivos, como en cualquier web.</p>
+      <p><b>Los lugares se buscan en una lista incluida en la página.</b> El nombre que escribes no se envía a ningún buscador
+      y la web no pide tu ubicación.</p>
       <p>Algunos de estos servicios pueden estar fuera del Espacio Económico Europeo y aplican sus propias políticas de privacidad.</p>
       <p><b>Si me escribes</b>, uso tu correo solo para responderte y corregir errores, por interés legítimo, y lo conservo un máximo de
       90 días desde la última respuesta. Puedes pedir el acceso, la rectificación, la supresión, la limitación o la portabilidad
@@ -585,12 +582,9 @@ function azim(a,b,c,d){
   return (Math.atan2(y,x)*180/Math.PI+360)%360;
 }
 const T=s=>(s||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
-/* Los nombres de lugar vienen de fuera y acaban dentro de plantillas HTML:
-   Nominatim lee de OpenStreetMap, que cualquiera puede editar, así que un
-   topónimo puede traer etiquetas dentro. Se escapan en el origen —en los tres
-   parsers y en el geocodificador— para que ningún punto de aguas abajo tenga
-   que acordarse de hacerlo. No hay ningún sitio que los pinte con textContent,
-   así que escapar aquí no provoca doble codificación. */
+/* Los nombres de lugar de los catálogos vienen de fuera y acaban dentro de
+   plantillas HTML. Se escapan en el origen para que ningún punto posterior
+   tenga que acordarse de hacerlo. */
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fmtD=ms=>new Date(ms).toLocaleString(LOC(),{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -604,22 +598,11 @@ function fmtRel(ms){
 }
 function magColor(m){ return m<2?'#5f8f6b':m<3?'#8fa05a':m<4?'#d9a441':m<5?'#e8853a':'#e8542a'; }
 
-// Recuerda lo ya buscado: en directo se refresca cada 45 s y no hace falta
-// volver a enviar la misma zona a Nominatim cada vez.
-const GEO=new Map();
-async function geocode(n){
-  const k=clave(n),l=INDICE.get(k);
-  if(l)return{lat:l[2],lon:l[3],cc:l[4],get label(){return esc(nombreLugar(l));}};
-  if(GEO.has(k))return GEO.get(k);
-  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&q=${encodeURIComponent(n)}`,{headers:{'Accept-Language':'es'}});
-  if(!r.ok)throw falla('El buscador de lugares no responde.','The place search is not responding.');
-  const d=await r.json();
-  if(!d.length)throw falla(`No se encontró «${n}».`,`"${n}" was not found.`);
-  const p=d[0].display_name.split(',').map(s=>s.trim());
-  const g={lat:+d[0].lat,lon:+d[0].lon,
-    label:esc(p.length>1?`${p[0]}, ${p[p.length-1]}`:p[0]),
-    cc:(d[0].address&&d[0].address.country_code)||null};
-  GEO.set(k,g);return g;
+// El lugar se busca en la lista local: el nombre escrito no sale del navegador
+function buscaLugar(n){
+  const l=INDICE.get(clave(n));
+  if(!l)throw Object.assign(falla(`«${n}» no está en la lista de lugares.`,`"${n}" is not in the list of places.`),{lugar:true});
+  return{lat:l[2],lon:l[3],cc:l[4],get label(){return esc(nombreLugar(l));}};
 }
 
 /* Recursos oficiales por país. No invento teléfonos: si el país no está en la
@@ -994,7 +977,7 @@ function setStatus(m,e){ESTADO=[m,e];statusEl.textContent=t(...m);statusEl.class
 
 /* ---------- Navegación entre módulos ---------- */
 const navBtns=[...document.querySelectorAll('.nav button')];
-// El contraste histórico no está en la barra superior, pero sigue siendo un módulo:
+// La comparación histórica no está en la barra superior, pero sigue siendo un módulo:
 // se crea un botón oculto para que la navegación lo trate igual que al resto.
 (()=>{
   const b=document.createElement('button');
@@ -1011,7 +994,7 @@ function goto(id){
     o.setAttribute('aria-selected',String(on));
     $(o.getAttribute('aria-controls')).hidden=!on;
   });
-  // La barra inferior refleja el módulo activo (el contraste histórico no está en ella)
+  // La barra inferior refleja el módulo activo (la comparación histórica no está en ella)
   document.querySelectorAll('.tabbar button').forEach(x=>
     x.setAttribute('aria-selected',String(x.dataset.go===id)));
   const pid=b.getAttribute('aria-controls');
@@ -1114,6 +1097,7 @@ const VERNOTAS={
 };
 
 const sinLista=()=>S.estado==='error'?t('No se han podido obtener los datos.','The data could not be loaded.')
+  :S.estado==='lugar'?t('Elige un lugar de la lista.','Pick a place from the list.')
   :S.estado==='ok'?t('Ningún sismo registrado con estos filtros.','No earthquakes recorded with these filters.')
   :t('Consultando los datos…','Loading data…');
 function renderMap(fresh){
@@ -1239,7 +1223,7 @@ function analyzeNest(n){
     maxDist:af.length?Math.max(...af.map(a=>a.dist)):0};
 }
 
-const SINDATOS=()=>S.estado==='error'?'No se han podido obtener los datos.':S.estado==='ok'?'Ningún sismo registrado con estos filtros.':'Consultando los datos…';
+const SINDATOS=()=>sinLista();
 function renderNests(){
   const body=$('nestBody');
   const real=S.nests.filter(n=>n.members.length>=2);
@@ -1618,6 +1602,9 @@ function renderSummary(){
            terremotos. Vuelve a intentarlo o consulta la fuente oficial.`,
           `<b>The data could not be loaded.</b> ${S.error[1]}<br>This does not mean there have been no
            earthquakes. Try again or check the official source.`)
+      : S.estado==='lugar'
+      ? t(`<b>${S.error[0]}</b><br>De momento puedes elegir entre estos: ${LUGARES.map(l=>esc(l[0])).join(', ')}.`,
+          `<b>${S.error[1]}</b><br>For now you can choose from these: ${LUGARES.map(l=>esc(l[1]||l[0])).join(', ')}.`)
       : S.estado==='ok'
       ? t(`<b>Ningún terremoto registrado con estos filtros</b> en ${zona} en los últimos ${S.days} días, según ${S.source}.<br>
            Puede haber sismos que el catálogo no recoja. Prueba con más radio, más días o menos magnitud.`,
@@ -1754,8 +1741,7 @@ async function run(opts){
   let g=null;
   try{
     if(!silent)setStatus([`Consultando ${name}…`,`Searching ${name}…`]);
-    g=await geocode(name);
-    if(ctl.signal.aborted)return;            // ya hay otra consulta más reciente
+    g=buscaLugar(name);
     const{events:raw,source}=await fetchCatalog({...g,radiusKm},days,minMag,ctl.signal);
     // Se asigna todo junto: zona y periodo no cambian si la consulta falla
     S.center=g;S.days=days;S.minMag=minMag;S.estado='ok';
@@ -1805,7 +1791,7 @@ async function run(opts){
       return;
     }
     // Consulta nueva fallida: no se dejan en pantalla los datos de la anterior
-    S.estado='error';S.error=msg.map(esc);S.center=g;S.events=[];S.nests=[];S.first=false;S.seen=new Set();lastUpd=null;
+    S.estado=e.lugar?'lugar':'error';S.error=msg.map(esc);S.center=g;S.events=[];S.nests=[];S.first=false;S.seen=new Set();lastUpd=null;
     if(centerMk)map.removeLayer(centerMk);
     if(ringLayer)map.removeLayer(ringLayer);
     renderSummary();renderMap();renderNests();renderMig();renderOm();renderGRTab();paintUpd();
@@ -1832,24 +1818,6 @@ document.addEventListener('visibilitychange',()=>{
 $('run').addEventListener('click',()=>run());
 $('loc').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
 ['rad','per','mag'].forEach(id=>$(id).addEventListener('change',()=>{applyStatic();run();}));
-$('geo').addEventListener('click',()=>{
-  if(!navigator.geolocation){setStatus(['Tu navegador no permite usar la ubicación.','Your browser does not support location.'],true);return;}
-  $('geo').disabled=true;setStatus(['Buscando tu ubicación…','Finding your location…']);
-  navigator.geolocation.getCurrentPosition(async pos=>{
-    // Dos decimales (en torno a 1 km) bastan para un radio de 25 km o más:
-    // la posición exacta no sale del navegador.
-    const la=+pos.coords.latitude.toFixed(2),lo=+pos.coords.longitude.toFixed(2);
-    try{
-      const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${la}&lon=${lo}`,{headers:{'Accept-Language':'es'}});
-      const d=await r.json(),a=d.address||{};
-      const pl=a.city||a.town||a.village||a.county||a.state||`${la.toFixed(2)}, ${lo.toFixed(2)}`;
-      $('loc').value=pl;INDICE.set(clave(pl),[pl,,la,lo,null]);
-    }catch(e){const raw=`${la.toFixed(2)}, ${lo.toFixed(2)}`;$('loc').value=raw;INDICE.set(clave(raw),[raw,,la,lo,null]);}
-    $('geo').disabled=false;run();
-  },err=>{$('geo').disabled=false;setStatus(err.code===1?['No has dado permiso para usar tu ubicación.','You did not allow location access.']:['No se ha podido obtener tu ubicación.','Your location could not be found.'],true);},
-  {enableHighAccuracy:false,timeout:10000,maximumAge:300000});
-});
-
 /* ---------- Preferencias ---------- */
 const PK='suite-sismica:v1';
 function savePrefs(){
@@ -2038,12 +2006,10 @@ const EN_={
     <p><b>Your browser requests the data directly from other services.</b> All of them receive your IP address and the usual
     technical data of a visit. Opening the page already queries Granada, or the last area you looked at. This is what each one receives:</p>
     <ul>
-      <li><b>EMSC (SeismicPortal) and USGS</b>, earthquake catalogues: the coordinates of the centre of the area, the radius, the dates
+      <li><b>EMSC (SeismicPortal) and USGS</b>, earthquake catalogues: the coordinates of the place you pick, the radius, the dates
       and the minimum magnitude. In Europe and the Mediterranean, EMSC is asked first; elsewhere, USGS. If one fails, the other is
       tried. In the comparison with large distant earthquakes, USGS receives the region, the dates and the magnitude.</li>
       <li><b>OpenStreetMap</b>, background map: which parts of the map are loaded, including when you move or zoom it. That shows the area you are viewing.</li>
-      <li><b>Nominatim (OpenStreetMap)</b>, place search: the name you type, if it is not in the page's own list. If you press
-      "Use my location" and allow it, it receives your coordinates rounded to two decimals, about 1 km.</li>
       <li><b>Google Fonts</b>, typefaces, <b>Cloudflare (cdnjs)</b>, map library, and <b>GitHub Pages</b>, hosting: they do
       not receive the area you search for.</li>
     </ul>
@@ -2052,6 +2018,8 @@ const EN_={
     <p><b>Your browser stores</b> the last area, the radius, the period, the magnitude, the list, map and group options, and the language if you
     change it. They are there so the page remembers them next time, and are not sent to any server of mine. You can delete them from the
     site data. Your browser may also keep temporary copies of the map and other files, as with any website.</p>
+    <p><b>Places are looked up in a list included in the page.</b> The name you type is not sent to any search service, and
+    the page does not ask for your location.</p>
     <p>Some of these services may be outside the European Economic Area and apply their own privacy policies.</p>
     <p><b>If you write to me</b>, I use your email only to reply and fix errors, based on legitimate interest, and keep it for a maximum of
     90 days from the last reply. You can request access, rectification, erasure, restriction or portability of your data, or object to its use, at that same

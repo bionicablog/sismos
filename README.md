@@ -48,7 +48,8 @@ Carga por CDN: Leaflet 1.9.4, Google Fonts (Barlow Condensed + IBM Plex Mono).
 1. **EMSC/SeismicPortal** en Europa y el Mediterráneo.
 2. **USGS** en el resto. Si uno falla, se prueba el otro.
 3. **OpenStreetMap** para el mapa de fondo, con su atribución visible y enlazada.
-4. **Nominatim/OpenStreetMap** para buscar lugares que no están en la lista local.
+
+Los lugares se buscan en una lista incluida en la web: el nombre que escribes no se envía a ningún buscador.
 
 El aviso de privacidad de la web explica qué recibe cada servicio.
 
@@ -91,7 +92,6 @@ en vez de inventar un teléfono.
 - **Radio de los grupos:** es lo que más cambia el resultado. Por eso está a la vista.
   En la Vega de Granada, con 2 km salen varios grupos; con 10 km, uno.
 - **Móvil:** barra inferior con iconos SVG propios por debajo de 820 px; navegación superior arriba.
-- **Nominatim** limita a ~1 petición/segundo. Con tráfico alto conviene un proxy propio.
 
 ---
 
