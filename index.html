@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <!--
   ═══════════════════════════════════════════════════════════
-  SUITE SÍSMICA · v1.2 · diciembre 2026
+  SUITE SÍSMICA · v1.2 · enero 2027
   Julián Urrea · Granada
-  Licencia MIT — úsalo, cámbialo, mejóralo. Solo mantén la mención.
+  Código con licencia MIT (ver LICENSE) — úsalo, cámbialo, mejóralo. Solo mantén la mención.
   Código: github.com/bionicablog/sismos
   ═══════════════════════════════════════════════════════════
 
@@ -26,7 +26,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Suite Sísmica · Mapa, nidos, pronóstico y alerta</title>
+<title>Suite Sísmica · Mapa, nidos y estadística de sismos registrados</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -98,16 +98,16 @@
   .v{ font-family:var(--fd); font-size:22px; font-weight:700; color:var(--paper); margin-top:2px; line-height:1.15; }
   .v small{ font-family:var(--fm); font-size:9.5px; font-weight:400; color:var(--ink-dim); display:block; margin-top:2px; letter-spacing:0; }
 
-  #map,#mapE{ height:380px; width:100%; border-radius:2px; border:1px solid var(--line); }
+  #map{ height:380px; width:100%; border-radius:2px; border:1px solid var(--line); }
   .leaflet-container{ background:var(--bg)!important; }
   .leaflet-popup-content-wrapper,.leaflet-popup-tip{ background:var(--panel-2); color:var(--ink); border-radius:2px; }
   .leaflet-popup-content{ font-family:var(--fm); font-size:11.5px; }
   .maptools{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 16px; border-top:1px solid var(--line); }
   .maptools .sp{ font-size:10.5px; color:var(--ink-dim); }
 
-  .layout{ display:grid; grid-template-columns:1fr; gap:15px; }
+  .layout{ display:grid; grid-template-columns:1fr; gap:15px; } .layout>*{ min-width:0; }
   @media(min-width:900px){ .layout{ grid-template-columns:1.35fr 1fr; } }
-  .lhead{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:11px 14px; border-bottom:1px solid var(--line); }
+  .lhead{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:11px 14px; border-bottom:1px solid var(--line); }
   .lhead h2{ margin:0; } .lhead select{ width:auto; padding:4px 6px; font-size:11px; }
   #list{ max-height:420px; overflow-y:auto; }
   .q{ display:grid; grid-template-columns:auto 1fr auto; gap:11px; align-items:center; padding:9px 14px; border-bottom:1px solid var(--line); cursor:pointer; }
@@ -139,9 +139,6 @@
   th,td{ text-align:left; padding:8px 13px; border-bottom:1px solid var(--line); }
   th{ font-family:var(--fd); font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-dim); font-weight:600; }
   td.n{ font-variant-numeric:tabular-nums; }
-  .pbar{ height:6px; background:var(--panel-2); border-radius:1px; overflow:hidden; }
-  .pbar i{ display:block; height:100%; background:var(--amber); }
-  .pbar i.hi{ background:var(--alert); } .pbar i.lo{ background:var(--safe); }
 
   .grid2{ display:grid; grid-template-columns:1fr; gap:15px; }
   @media(min-width:860px){ .grid2{ grid-template-columns:1fr 1fr; } }
@@ -169,10 +166,16 @@
   .verdict h3{ font-size:19px; margin:0 0 7px; }
   .verdict.good{ border-left-color:var(--safe); } .verdict.bad{ border-left-color:var(--alert); }
   footer{ max-width:1120px; margin:0 auto; padding:0 18px 40px; color:var(--ink-dim); font-size:10.5px; line-height:1.6; }
-  footer a{ color:var(--amber); }
+  footer a, main a{ color:var(--amber); overflow-wrap:anywhere; }
+  .gdesc{ font-size:11px; color:var(--ink-dim); line-height:1.6; margin-top:9px; }
+  .gdesc summary{ cursor:pointer; color:var(--paper); }
+  .gdesc p{ margin:6px 0 0; }
+  #privacidad summary{ cursor:pointer; padding:13px 16px; font-family:var(--fd); font-size:17px; color:var(--paper); }
+  #privacidad ul{ margin:6px 0 10px; padding-left:18px; } #privacidad p{ margin:0 0 10px; }
+
 
   /* ---- Barra inferior (móvil) ----
-     Cinco pestañas en scroll horizontal no daban ninguna pista de que
+     Las pestañas en scroll horizontal no daban ninguna pista de que
      hubiera más a la derecha. Esto lo enseña todo de golpe. ---- */
   .tabbar{
     position:fixed; left:0; right:0; bottom:0; z-index:900;
@@ -214,7 +217,6 @@
   /* ---- Arreglos de lectura en vertical ---- */
   @media(max-width:640px){
     .tblwrap{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
-    .tblwrap table{ min-width:420px; }
     th,td{ padding:7px 10px; font-size:11.5px; }
     .cards{ grid-template-columns:repeat(2,1fr); }
     .cell{ padding:10px; } .v{ font-size:19px; }
@@ -238,7 +240,7 @@
   </div>
   <div id="langNote" class="warnbox" style="margin:0 0 12px;border-left-color:var(--cyan)" hidden>
     <b style="color:var(--cyan)">Partial translation.</b> The overview and safety sections are in English.
-    The technical modules — forecast, nests, correlation — are still in Spanish. They're the parts only a
+    The technical modules — nests, statistics, historical test — are still in Spanish. They're the parts only a
     handful of people read, and I'd rather translate them well than fast.
     <br>This English version is written by the author, who is not a native speaker.
     If something reads wrong — especially in the safety section — please tell me.
@@ -246,15 +248,14 @@
   <nav class="nav" role="tablist">
     <button role="tab" id="n-sum" aria-controls="m-sum" aria-selected="true"><span data-i18n="nav.sum">Resumen</span><span class="ns" data-i18n="nav.sum.s">qué pasa y qué hacer</span></button>
     <button role="tab" id="n-map" aria-controls="m-map" aria-selected="false"><span data-i18n="nav.map">Mapa</span><span class="ns" data-i18n="nav.map.s">catálogo en vivo</span></button>
-    <button role="tab" id="n-nest" aria-controls="m-nest" aria-selected="false"><span data-i18n="nav.nest">Nidos</span><span class="ns" data-i18n="nav.nest.s">focos y su tendencia</span></button>
-    <button role="tab" id="n-fc" aria-controls="m-fc" aria-selected="false"><span data-i18n="nav.fc">Pronóstico</span><span class="ns" data-i18n="nav.fc.s">Omori · G-R · Poisson</span></button>
-    <button role="tab" id="n-eew" aria-controls="m-eew" aria-selected="false"><span data-i18n="nav.eew">Alerta</span><span class="ns" data-i18n="nav.eew.s">simulador de ondas</span></button>
+    <button role="tab" id="n-nest" aria-controls="m-nest" aria-selected="false"><span data-i18n="nav.nest">Nidos</span><span class="ns" data-i18n="nav.nest.s">focos y su ritmo</span></button>
+    <button role="tab" id="n-fc" aria-controls="m-fc" aria-selected="false"><span data-i18n="nav.fc">Estadística</span><span class="ns" data-i18n="nav.fc.s">ritmo y magnitudes</span></button>
   </nav>
 </header>
 
 <main>
 
-  <!-- Controles compartidos por Mapa / Nidos / Pronóstico -->
+  <!-- Controles compartidos por Mapa / Nidos / Estadística -->
   <div class="panel" id="sharedCtrl">
     <div class="pad">
       <div class="ctrl">
@@ -335,7 +336,7 @@
   </section>
 
   <!-- ============ MÓDULO: NIDOS ============ -->
-  <section class="mod" id="m-nest" role="tabpanel" aria-labelledby="n-nest" hidden>
+  <section class="mod" id="m-nest" role="tabpanel" aria-labelledby="n-nest" lang="es" hidden>
     <div class="panel pad">
       <div class="ctrl">
         <div>
@@ -353,74 +354,38 @@
         </div>
       </div>
     </div>
-    <div class="only-es-note flag" style="margin-bottom:14px" hidden>This section is only available in Spanish for now.</div>
+    <div class="only-es-note flag" style="margin-bottom:14px" lang="en" hidden>This section is only available in Spanish for now.</div>
     <div class="tabs2" role="tablist">
-      <button role="tab" id="s-list" aria-controls="sp-list" aria-selected="true">Focos<span class="ns">estado y tendencia</span></button>
+      <button role="tab" id="s-list" aria-controls="sp-list" aria-selected="true">Focos<span class="ns">estado y ritmo</span></button>
       <button role="tab" id="s-geo" aria-controls="sp-geo" aria-selected="false">Geometría<span class="ns">migración del nido</span></button>
     </div>
     <div class="sub" id="sp-list" role="tabpanel"><div id="nestBody"></div></div>
     <div class="sub" id="sp-geo" role="tabpanel" hidden><div id="migBody"></div></div>
   </section>
 
-  <!-- ============ MÓDULO: PRONÓSTICO ============ -->
-  <section class="mod" id="m-fc" role="tabpanel" aria-labelledby="n-fc" hidden>
+  <!-- ============ MÓDULO: ESTADÍSTICA ============ -->
+  <section class="mod" id="m-fc" role="tabpanel" aria-labelledby="n-fc" lang="es" hidden>
     <div class="panel pad">
-      <p class="intro" style="margin:0"><b>Esto no predice terremotos.</b> Calcula tasas y probabilidades agregadas a partir de la actividad ya registrada, igual que hacen los organismos oficiales para comunicar expectativas de réplicas. Un 10 % significa que puede ocurrir y puede no ocurrir. No tomes decisiones de seguridad con esta página.</p>
+      <p class="intro" style="margin:0"><b>Describe lo ya registrado; no predice terremotos.</b> Resume cómo se han repartido en el tiempo y por magnitud los sismos del catálogo que has consultado. No calcula cuántos habrá, cuándo ni de qué tamaño.</p>
     </div>
-    <div class="only-es-note flag" style="margin-bottom:14px" hidden>This section is only available in Spanish for now.</div>
+    <div class="only-es-note flag" style="margin-bottom:14px" lang="en" hidden>This section is only available in Spanish for now.</div>
     <div class="tabs2" role="tablist">
-      <button role="tab" id="s-om" aria-controls="sp-om" aria-selected="true">Réplicas<span class="ns">Omori-Utsu</span></button>
-      <button role="tab" id="s-gr" aria-controls="sp-gr" aria-selected="false">Peligrosidad<span class="ns">G-R + Poisson</span></button>
+      <button role="tab" id="s-om" aria-controls="sp-om" aria-selected="true">Ritmo<span class="ns">tras el sismo mayor</span></button>
+      <button role="tab" id="s-gr" aria-controls="sp-gr" aria-selected="false">Magnitudes<span class="ns">cuántos de cada tamaño</span></button>
     </div>
     <div class="sub" id="sp-om" role="tabpanel"><div id="omBody"></div></div>
     <div class="sub" id="sp-gr" role="tabpanel" hidden><div id="grBody"></div></div>
   </section>
 
-  <!-- ============ MÓDULO: ALERTA TEMPRANA ============ -->
-  <section class="mod" id="m-eew" role="tabpanel" aria-labelledby="n-eew" hidden>
+  <!-- ============ MÓDULO: CONTRASTE HISTÓRICO ============ -->
+  <section class="mod" id="m-cor" role="tabpanel" aria-label="Contraste histórico" lang="es" hidden>
+    <div class="only-es-note flag" style="margin-bottom:14px" lang="en" hidden>This section is only available in Spanish for now.</div>
     <div class="panel pad">
-      <p class="intro"><b>Un sistema de alerta temprana no predice:</b> detecta el sismo cuando ocurre y avisa por vía electrónica —casi instantánea— a zonas alejadas antes de que les lleguen las ondas S, las destructivas. Este simulador calcula tu margen con física simplificada.</p>
+      <p class="intro"><b>Contraste histórico: ¿se han registrado más sismos en una región justo después de grandes terremotos lejanos?</b> Descarga del USGS terremotos ya ocurridos, cuenta los de la región en las horas o días siguientes y compara ese número con ventanas de tiempo elegidas al azar. Mide coincidencia en el tiempo: no demuestra que un terremoto cause otro ni sirve para anticipar ninguno.</p>
       <div class="ctrl">
-        <div><label for="eMag">Magnitud</label><input type="range" id="eMag" min="3" max="8" step="0.1" value="5"><div class="hint"><span id="eMagV">5.0</span></div></div>
-        <div><label for="eDep">Profundidad</label><input type="range" id="eDep" min="1" max="100" step="1" value="8"><div class="hint"><span id="eDepV">8</span> km</div></div>
-        <div><label for="eDel">Retardo de la red</label><input type="range" id="eDel" min="2" max="20" step="0.5" value="6"><div class="hint"><span id="eDelV">6.0</span> s de detección + aviso</div></div>
-        <div><label for="eSpd">Velocidad simulación</label><input type="range" id="eSpd" min="1" max="20" step="1" value="8"><div class="hint">×<span id="eSpdV">8</span></div></div>
-      </div>
-      <div class="ctrl" style="margin-top:12px">
-        <div><label for="eEpi">Epicentro</label><div style="display:flex;gap:5px"><input type="text" id="eEpi" value="Alhendín" style="flex:1;min-width:0"><button id="eEpiB" class="btn-s">Ir</button></div></div>
-        <div><label for="eUsr">Tu ubicación</label><div style="display:flex;gap:5px"><input type="text" id="eUsr" value="Granada" style="flex:1;min-width:0"><button id="eUsrB" class="btn-s">Ir</button></div></div>
-        <div><label for="eSrc">Usar sismo real</label><select id="eSrc"><option value="">— del catálogo —</option></select></div>
-        <div><button id="eRun" class="btn">Simular</button></div>
-      </div>
-    </div>
-    <div class="layout">
-      <div class="panel"><div id="mapE"></div>
-        <div class="maptools"><button id="eReset" class="btn-s">Restablecer vista</button>
-        <span class="sp">Clic en el mapa para mover el epicentro (mantén pulsado Mayús para tu ubicación).</span></div>
-      </div>
-      <div class="panel pad">
-        <div class="k">Margen de aviso</div>
-        <div class="v" id="eBig" style="font-size:clamp(34px,7vw,54px)">—</div>
-        <div style="font-size:11px;color:var(--ink-dim);margin-bottom:14px" id="eBigL">Elige epicentro y ubicación, luego simula.</div>
-        <div class="cards" style="margin-bottom:13px">
-          <div class="cell"><div class="k">Distancia</div><div class="v" id="eD">—</div></div>
-          <div class="cell"><div class="k">Onda P</div><div class="v" id="eP">—</div></div>
-          <div class="cell"><div class="k">Onda S</div><div class="v" id="eS">—</div></div>
-        </div>
-        <div id="eLog" class="log"><span style="color:var(--ink-dim)">El registro aparecerá aquí.</span></div>
-      </div>
-    </div>
-    <div class="panel"><div class="note">Ondas P a 6,5 km/s y S a 3,6 km/s (corteza continental típica); distancia hipocentral = √(epicentral² + profundidad²). No modela atenuación, tipo de suelo ni ninguna red real. España no tiene hoy un sistema público de alerta temprana desplegado.</div></div>
-  </section>
-
-  <!-- ============ MÓDULO: CORRELACIÓN ============ -->
-  <section class="mod" id="m-cor" role="tabpanel" aria-labelledby="n-cor" hidden>
-    <div class="panel pad">
-      <p class="intro"><b>¿Se disparan entre sí fallas de distintos continentes?</b> No asume la respuesta: descarga el catálogo, mide si la sismicidad de una región aumenta tras los grandes terremotos remotos, y lo compara con el azar mediante Monte Carlo. El veredicto sale de los datos.</p>
-      <div class="ctrl">
-        <div><label for="cMag">Disparador</label><select id="cMag"><option value="7.0">M ≥ 7.0</option><option value="7.5" selected>M ≥ 7.5</option><option value="8.0">M ≥ 8.0</option></select></div>
+        <div><label for="cMag">Gran terremoto</label><select id="cMag"><option value="7.0">M ≥ 7.0</option><option value="7.5" selected>M ≥ 7.5</option><option value="8.0">M ≥ 8.0</option></select></div>
         <div><label for="cWin">Ventana</label><select id="cWin"><option value="0.04167">1 hora</option><option value="1" selected>24 horas</option><option value="3">3 días</option><option value="7">7 días</option></select></div>
-        <div><label for="cReg">Región receptora</label><select id="cReg">
+        <div><label for="cReg">Región</label><select id="cReg">
           <option value="med" selected>Mediterráneo</option>
           <option value="iber">Península Ibérica</option>
           <option value="jap">Japón</option>
@@ -435,9 +400,6 @@
   </section>
 
 
-  <!-- Formulario en vez de correo a la vista: evita que se rastree el buzón y
-       añade una fricción sana. Web3Forms no necesita servidor, que es lo único
-       viable en GitHub Pages. Sustituye ACCESS_KEY por tu clave. -->
   <div class="panel" id="contacto">
     <div class="pad">
       <h2 id="cttl">¿Has visto un error?</h2>
@@ -446,29 +408,44 @@
       busco que esté bien hecho.<br><br>
       <b>Para saber qué hacer ante un terremoto, no me escribas a mí:</b> consulta a tu servicio
       sismológico oficial o llama a emergencias.</p>
-      <form id="ctform" action="https://api.web3forms.com/submit" method="POST">
-        <input type="hidden" name="access_key" value="TU_ACCESS_KEY_DE_WEB3FORMS">
-        <input type="hidden" name="subject" value="Suite Sísmica — aviso de error">
-        <input type="hidden" name="from_name" value="Suite Sísmica">
-        <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
-        <input type="hidden" name="contexto" id="ctctx">
-        <div class="ctrl" style="align-items:start">
-          <div><label for="ctmail" id="lmail">Tu correo (opcional)</label>
-            <input type="text" id="ctmail" name="email" placeholder="para poder responderte"></div>
-          <div style="grid-column:1/-1"><label for="ctmsg" id="lmsg">Qué has visto</label>
-            <textarea id="ctmsg" name="message" rows="4" required
-              style="width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:9px;font-family:var(--fm);font-size:12.5px;border-radius:2px"></textarea>
-            <div class="hint" id="hctx"></div></div>
-          <div><button type="submit" class="btn" id="ctsend">Enviar</button></div>
-        </div>
-      </form>
+      <p class="intro" style="margin-bottom:0"><span id="ctpre">Escríbeme a</span>
+      <a id="ctcorreo" href="mailto:loquenadieteexplica.blog@gmail.com?subject=Suite%20S%C3%ADsmica%20v1.2">loquenadieteexplica.blog@gmail.com</a>.</p>
     </div>
   </div>
+
+  <details class="panel" id="privacidad">
+    <summary id="privTit">Privacidad: qué datos salen de tu navegador</summary>
+    <div class="note" id="privTxt">
+      <p><b>Responsable:</b> Julián Urrea · <a href="mailto:loquenadieteexplica.blog@gmail.com">loquenadieteexplica.blog@gmail.com</a>.
+      Esta página no tiene servidor propio ni registro de usuarios, y no usa analítica, publicidad ni cookies propias.</p>
+      <p><b>Para mostrar los sismos, tu navegador se conecta directamente con otros servicios.</b> Como en cualquier visita
+      web, todos reciben tu dirección IP y datos técnicos del navegador. Además:</p>
+      <ul>
+        <li><b>EMSC (SeismicPortal)</b> y <b>USGS</b>, catálogos de terremotos: las coordenadas del centro de la zona, el
+        radio, el periodo y la magnitud mínima. En Europa y el Mediterráneo se consulta primero EMSC, y USGS si falla; en el resto, al
+        revés. El contraste histórico solo envía a USGS la región y las fechas elegidas.</li>
+        <li><b>Nominatim (OpenStreetMap)</b>, buscador de lugares: el nombre que escribes, salvo que esté en la lista de
+        ciudades incluida en la página. Si pulsas «Usar mi ubicación» y das permiso, recibe tus coordenadas redondeadas a
+        dos decimales (en torno a 1 km), que después se usan también para consultar los sismos.</li>
+        <li><b>Esri</b>, mapa de fondo: qué cuadros del mapa se cargan, lo que indica la zona que estás viendo. Si falla,
+        se usa el mapa de <b>OpenStreetMap</b>, que recibe lo mismo.</li>
+        <li><b>Google Fonts</b>, tipografías, <b>Cloudflare (cdnjs)</b>, librería del mapa, y <b>GitHub Pages</b>,
+        alojamiento: no reciben la zona buscada.</li>
+      </ul>
+      <p>Algunos de estos servicios pueden estar fuera del Espacio Económico Europeo y aplican sus propias políticas de privacidad.</p>
+      <p><b>En tu dispositivo</b> se guardan la última zona, los filtros y el idioma, para recordarlos en la próxima visita.
+      Puedes borrarlos desde los datos del sitio en tu navegador.</p>
+      <p><b>Si me escribes</b>, uso tu correo solo para responderte y corregir errores, por interés legítimo, y lo conservo un máximo de
+      90 días desde la última respuesta. Puedes pedir el acceso, la rectificación, la supresión, la limitación o la portabilidad
+      de tus datos, u oponerte a su uso, en esa misma dirección, y reclamar ante la
+      <a href="https://www.aepd.es" target="_blank" rel="noopener">AEPD</a>.</p>
+    </div>
+  </details>
 
 </main>
 
 <!-- Iconos propios, trazo fino, mismo lenguaje que el resto.
-     Nada de librerías: son cinco formas, no hacía falta traer 200 KB. -->
+     Nada de librerías: son cuatro formas, no hacía falta traer 200 KB. -->
 <nav class="tabbar" role="tablist" aria-label="Secciones">
   <div class="row">
     <button role="tab" data-go="n-sum" aria-selected="true" aria-controls="m-sum">
@@ -482,23 +459,26 @@
       <span data-i18n="nav.nest">Nidos</span></button>
     <button role="tab" data-go="n-fc" aria-selected="false" aria-controls="m-fc">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V4M3 20h18"/><path d="M5 7c3.5 0 3.5 10 7 10s3.5-4 8-4" opacity=".4"/><path d="M5 6.5c4 0 4.5 11 7.5 11 2.6 0 3.5-3 6.5-3.4"/></svg>
-      <span data-i18n="nav.fc">Pronóstico</span></button>
-    <button role="tab" data-go="n-eew" aria-selected="false" aria-controls="m-eew">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.8"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6"/><path d="M5.4 5.4a9.4 9.4 0 0 0 0 13.2M18.6 5.4a9.4 9.4 0 0 1 0 13.2" opacity=".45"/></svg>
-      <span data-i18n="nav.eew">Alerta</span></button>
+      <span data-i18n="nav.fc">Estadística</span></button>
   </div>
 </nav>
 
 <footer>
-  <p style="margin:0 0 10px;color:var(--ink-dim)"><b style="color:var(--paper)">Suite Sísmica v1.2</b> · <span id="verDate"></span> · <a href="https://github.com/bionicablog/sismos" target="_blank" rel="noopener">código en GitHub</a> · Licencia MIT</p>
-  <p style="margin:0 0 10px"><button id="openCor" class="btn-s" style="font-size:12px">Herramienta avanzada: test de correlación global →</button></p>
+  <p style="margin:0 0 10px;color:var(--ink-dim)"><b style="color:var(--paper)">Suite Sísmica v1.2</b> · <span id="verDate"></span> · <a href="https://github.com/bionicablog/sismos" target="_blank" rel="noopener">código en GitHub</a> · código con licencia MIT</p>
+  <p style="margin:0 0 10px"><button id="openCor" class="btn-s" style="font-size:12px">Herramienta avanzada: contraste histórico →</button></p>
   Fuentes en cascada según región: <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener">EMSC/SeismicPortal</a> dentro de Europa y el Mediterráneo (mayor densidad de microsismos, detección rápida por <i>flashsourcing</i>), <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a> en el resto del planeta, con sus feeds precalculados —que se regeneran cada ~60 s— cuando el periodo lo permite.
-  Métodos: Omori-Utsu por ajuste log-log; <i>b-value</i> por máxima verosimilitud (Aki 1965) con incertidumbre de Shi &amp; Bolt; magnitud de completitud por curvatura máxima; declusterizado de Gardner-Knopoff (1974); probabilidades por proceso de Poisson.
+  Métodos: Omori-Utsu por ajuste log-log; <i>b-value</i> por máxima verosimilitud (Aki 1965) con incertidumbre de Shi &amp; Bolt; magnitud de completitud por curvatura máxima; separación de réplicas de Gardner-Knopoff (1974).
   Geocodificación mundial vía OpenStreetMap/Nominatim. Todos son modelos simplificados sobre catálogos automáticos incompletos: las cifras llevan incertidumbre grande y no sustituyen a los productos oficiales del <a href="https://www.ign.es/web/ign/portal/sis-catalogo-terremotos" target="_blank" rel="noopener">IGN</a> ni a las indicaciones de Protección Civil.
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
+// Sin la librería del mapa no arranca nada: mejor decirlo que dejar «Listo.»
+if(!window.L){
+  const s=document.getElementById('status');
+  s.textContent='No se ha podido cargar la librería del mapa. Comprueba la conexión y recarga la página.';
+  s.classList.add('error');
+}
 /* ==================================================================
    NÚCLEO COMPARTIDO
    ================================================================== */
@@ -547,9 +527,8 @@ function setLang(l){
 const UI={
   'nav.sum':['Resumen','Overview'], 'nav.sum.s':['qué pasa y qué hacer','what happened, what to do'],
   'nav.map':['Mapa','Map'],         'nav.map.s':['catálogo en vivo','live catalogue'],
-  'nav.nest':['Nidos','Nests'],     'nav.nest.s':['focos y su tendencia','foci and their trend'],
-  'nav.fc':['Pronóstico','Forecast'],'nav.fc.s':['Omori · G-R · Poisson','Omori · G-R · Poisson'],
-  'nav.eew':['Alerta','Alert'],     'nav.eew.s':['simulador de ondas','wave simulator'],
+  'nav.nest':['Nidos','Nests'],     'nav.nest.s':['focos y su ritmo','foci and their rate'],
+  'nav.fc':['Estadística','Statistics'],'nav.fc.s':['ritmo y magnitudes','rates and magnitudes'],
   'ct.zone':['Zona','Area'], 'ct.radius':['Radio','Radius'], 'ct.period':['Periodo','Period'],
   'ct.minmag':['Magnitud mín.','Min. magnitude'], 'ct.run':['Consultar','Search'],
   'ct.live':['En directo','Live'], 'ct.any':['Cualquiera','Any'],
@@ -577,10 +556,10 @@ function applyStatic(){
           '<b style="color:var(--amber)">Discards data at source</b>: distorts b-value and Mc. To hide small events without breaking the maths, use "Ver" on the map.')
       : t('Afecta a la descarga y a todos los módulos.','Affects the download and every module.');
   }
-  if($('cttl'))applyFormLang();
+  applyContactLang();
 }
 
-const KMD=111.195, Vp=6.5, Vs=3.6;
+const KMD=111.195;
 const ROSE=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
 const NCOL=['#e8542a','#d9a441','#6fb3c7','#8f7fb8','#5f8f6b','#c98a5e','#7fa8c9','#b87f9a'];
 
@@ -612,26 +591,24 @@ function fmtRel(ms){
   if(h<24)return t(`hace ${h} h`,`${h} h ago`);
   return t(`hace ${Math.round(h/24)} d`,`${Math.round(h/24)} d ago`);
 }
-function fmtDur(days){
-  if(!isFinite(days)||days<0) return '—';
-  if(days<1) return `${Math.round(days*24)} h`;
-  if(days<60) return t(`${days.toFixed(days<10?1:0)} días`,`${days.toFixed(days<10?1:0)} days`);
-  return t(`${(days/30.44).toFixed(1)} meses`,`${(days/30.44).toFixed(1)} months`);
-}
-function fmtSec(s){ return s<60?`${s.toFixed(1)} s`:`${Math.floor(s/60)} min ${(s%60).toFixed(0)} s`; }
 function magColor(m){ return m<2?'#5f8f6b':m<3?'#8fa05a':m<4?'#d9a441':m<5?'#e8853a':'#e8542a'; }
 
+// Recuerda lo ya buscado: en directo se refresca cada 45 s y no hace falta
+// volver a enviar la misma zona a Nominatim cada vez.
+const GEO=new Map();
 async function geocode(n){
   const k=n.trim().toLowerCase();
   if(CIUDADES[k])return{lat:CIUDADES[k][0],lon:CIUDADES[k][1],label:esc(T(n)),cc:CIUDADES[k][2]||null};
+  if(GEO.has(k))return GEO.get(k);
   const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&q=${encodeURIComponent(n)}`,{headers:{'Accept-Language':'es'}});
   if(!r.ok)throw new Error('No se pudo geocodificar.');
   const d=await r.json();
   if(!d.length)throw new Error(`No se encontró «${n}».`);
   const p=d[0].display_name.split(',').map(s=>s.trim());
-  return{lat:+d[0].lat,lon:+d[0].lon,
+  const g={lat:+d[0].lat,lon:+d[0].lon,
     label:esc(p.length>1?`${p[0]}, ${p[p.length-1]}`:p[0]),
     cc:(d[0].address&&d[0].address.country_code)||null};
+  GEO.set(k,g);return g;
 }
 
 /* Recursos oficiales por país. No invento teléfonos: si el país no está en la
@@ -667,6 +644,7 @@ async function srcEMSC(o,g,sig){
     orderby:'time',limit:'2000',latitude:String(g.lat),longitude:String(g.lon),maxradius:String(g.radiusKm/KMD)});
   const r=await fetch(`https://www.seismicportal.eu/fdsnws/event/1/query?${p}`,{signal:sig});
   if(!r.ok)throw new Error('EMSC no respondió.');
+  if(r.status===204)return [];              // EMSC responde así cuando no hay sismos
   const d=await r.json();
   return (d.features||[]).map(f=>({id:f.id,mag:f.properties.mag??0,place:esc(T(f.properties.flynn_region||'—')),
     time:Date.parse(f.properties.time),depth:normDepth(f.geometry.coordinates[2]),
@@ -753,12 +731,6 @@ function fitOmori(afterDays,minN=10){
   const p=-r.m; if(!isFinite(p)||p<=0)return null;
   return {p,K:10**r.b,c,r2:r.r2,pts,n:days.length,tmax};
 }
-function omoriExpected(f,t1,t2){
-  const{K,c,p}=f;
-  if(Math.abs(p-1)<1e-6)return K*Math.log((t2+c)/(t1+c));
-  return K/(1-p)*((t2+c)**(1-p)-(t1+c)**(1-p));
-}
-const pOne=l=>1-Math.exp(-l);
 // Gardner-Knopoff
 function gkWin(m){
   return {L:10**(0.1238*m+0.983), T:m>=6.5?10**(0.032*m+2.7389):10**(0.5409*m-0.547)};
@@ -796,29 +768,20 @@ function buildNests(ev,mode,fixedR){
   return out.sort((a,b)=>b.members.length-a.members.length);
 }
 
-/* ---- TENDENCIA POR NIDO (novedad) ----
-   Ajusta Omori a las réplicas del nido y proyecta:
-   · cuántas réplicas quedan en 24 h / 7 d / 30 d
-   · probabilidad de superar umbrales de magnitud (vía Gutenberg-Richter)
-   · cuándo la tasa bajará de 1 evento/día y de 1 evento/semana         */
-function nestTrend(nest,bGlobal,McGlobal){
+/* ---- RITMO POR NIDO ----
+   Ajusta Omori a las réplicas YA registradas del nido. Solo describe: no se
+   proyecta hacia delante, porque una serie local de pocos eventos no respalda
+   cifras futuras y esta página no tiene una fuente oficial que las avale.   */
+function nestTrend(nest){
   const{main,members}=nest;
   const af=members.filter(e=>e.time>main.time);
   const om=fitOmori(af.map(e=>(e.time-main.time)/86400000));
   if(!om)return null;
   const now=(Date.now()-main.time)/86400000;
   if(now<=0)return null;
-  const b=bGlobal&&isFinite(bGlobal)?bGlobal:1.0;
-  const Mc=isFinite(McGlobal)?McGlobal:1.5;
   const rateNow=om.K/((now+om.c)**om.p);
-  const horizons=[{l:'24 h',d:1},{l:'7 días',d:7},{l:'30 días',d:30}].map(h=>{
-    const n=Math.max(0,omoriExpected(om,now,now+h.d));
-    return {l:h.l,n,probs:[Mc+1,Mc+2].map(M=>({M,p:pOne(n*10**(-b*(M-Mc)))}))};
-  });
-  // t donde la tasa cae por debajo de un umbral: K/(t+c)^p = thr
-  const tAt=thr=>Math.pow(om.K/thr,1/om.p)-om.c;
-  const toDaily=tAt(1)-now, toWeekly=tAt(1/7)-now;
-  return{om,now,rateNow,horizons,toDaily,toWeekly,b,Mc,afN:af.length};
+  const n24=af.filter(e=>Date.now()-e.time<864e5).length;
+  return{om,now,rateNow,n24,afN:af.length};
 }
 
 /* ==================== GRÁFICOS ==================== */
@@ -849,7 +812,7 @@ function drawOmori(cv,fit){
   const P=prep(cv);if(!P||!fit)return;
   const{c,w,h}=P,p={l:44,r:12,t:12,b:30};
   const xs=fit.pts.map(q=>Math.log10(q.t)),ys=fit.pts.map(q=>Math.log10(q.rate));
-  const x0=Math.min(...xs)-.15,x1=Math.max(...xs)+.15,y0=Math.min(...ys)-.3,y1=Math.max(...ys)+.3;
+  const x0=Math.min(...xs)-.15,x1=Math.min(Math.max(...xs)+.15,Math.log10(fit.tmax)),y0=Math.min(...ys)-.3,y1=Math.max(...ys)+.3;
   const X=v=>p.l+(v-x0)/(x1-x0||1)*(w-p.l-p.r),Y=v=>h-p.b-(v-y0)/(y1-y0||1)*(h-p.t-p.b);
   frame(c,w,h,p,'días desde el principal (log)','réplicas/día (log)');
   c.strokeStyle='#e8542a';c.lineWidth=2;c.beginPath();
@@ -947,58 +910,75 @@ function drawSection(cv,af){
     c.beginPath();c.arc(X(a.dist),Y(a.depth),dotR(a.mag),0,7);c.fill();});
   c.globalAlpha=1;
 }
-// Proyección de tasa: histórico + futuro
-function drawTrend(cv,tr){
-  const P=prep(cv);if(!P||!tr)return;
-  const{c,w,h}=P,p={l:46,r:12,t:12,b:30};
-  const t0=Math.max(0.02,tr.om.c),t1=tr.now+30;
-  const X=v=>p.l+(Math.log10(v)-Math.log10(t0))/(Math.log10(t1)-Math.log10(t0))*(w-p.l-p.r);
-  const rAt=t=>tr.om.K/((t+tr.om.c)**tr.om.p);
-  const rMax=Math.log10(rAt(t0)),rMin=Math.log10(Math.max(1e-3,rAt(t1)));
-  const Y=v=>h-p.b-(Math.log10(Math.max(1e-3,v))-rMin)/((rMax-rMin)||1)*(h-p.t-p.b);
-  frame(c,w,h,p,'días desde el principal (log)','réplicas/día (log)');
-  // zona ya observada
-  c.fillStyle='rgba(111,179,199,.07)';
-  c.fillRect(p.l,p.t,Math.max(0,X(tr.now)-p.l),h-p.t-p.b);
-  // curva
-  c.lineWidth=2;
-  for(const seg of [[t0,tr.now,'#6fb3c7',[]],[tr.now,t1,'#e8542a',[5,4]]]){
-    c.strokeStyle=seg[2];c.setLineDash(seg[3]);c.beginPath();
-    for(let i=0;i<=90;i++){
-      const lt=Math.log10(seg[0])+(Math.log10(seg[1])-Math.log10(seg[0]))*i/90,t=10**lt;
-      const px=X(t),py=Y(rAt(t));i?c.lineTo(px,py):c.moveTo(px,py);
-    }
-    c.stroke();
-  }
-  c.setLineDash([]);
-  // umbral 1/día
-  const yl=Y(1);
-  if(yl>p.t&&yl<h-p.b){
-    c.strokeStyle='#d9a441';c.setLineDash([2,4]);c.lineWidth=1;
-    c.beginPath();c.moveTo(p.l,yl);c.lineTo(w-p.r,yl);c.stroke();c.setLineDash([]);
-    c.fillStyle='#d9a441';c.font='9px IBM Plex Mono, monospace';c.textAlign='left';
-    c.fillText('1/día',p.l+4,yl-3);
-  }
-  // marca "ahora"
-  const xn=X(tr.now);
-  c.strokeStyle='#eae7dd';c.lineWidth=1.5;
-  c.beginPath();c.moveTo(xn,p.t);c.lineTo(xn,h-p.b);c.stroke();
-  c.fillStyle='#eae7dd';c.font='9px IBM Plex Mono, monospace';c.textAlign='center';
-  c.fillText('ahora',Math.min(w-p.r-16,Math.max(p.l+16,xn)),p.t+9);
+/* ==================== DESCRIPCIONES DE LOS GRÁFICOS ====================
+   Un <canvas> es una imagen muda para un lector de pantalla. Cada gráfico lleva
+   un nombre corto (aria-label) y un texto desplegable, escrito con los mismos
+   datos que se dibujan y a la vista de cualquiera que lo necesite. */
+const num=(v,d=1)=>isFinite(v)?v.toFixed(d).replace('.',','):'—';
+function grafico(id,[titulo,texto]){
+  return `<canvas id="${id}" role="img" aria-label="${titulo}" aria-describedby="${id}-d"></canvas>
+    <details class="gdesc"><summary>Descripción del gráfico</summary><p id="${id}-d">${texto}</p></details>`;
+}
+function descRitmo(f,de){
+  const a=f.pts[0],z=f.pts[f.pts.length-1];
+  return [`Gráfico de puntos y línea: réplicas por día ${de} según el tiempo desde el sismo principal`,
+    `Eje horizontal: días desde el sismo principal. Eje vertical: réplicas por día. Los dos en escala logarítmica.
+     ${f.pts.length} puntos azules muestran el ritmo registrado en cada intervalo: el primero, hacia el día ${num(a.t,2)}, marca
+     ${num(a.rate)} réplicas por día; el último, hacia el día ${num(z.t,z.t<1?2:1)}, marca ${num(z.rate)}. La línea roja es la curva de
+     Omori-Utsu ajustada a esos puntos, con exponente p ${num(f.p,2)} y ajuste R² ${num(f.r2,2)}. Se basa en ${f.n} réplicas y no se
+     prolonga más allá de la última, registrada el día ${num(f.tmax)}.`];
+}
+function descNido(n,i){
+  const af=n.af,wd=af.filter(a=>isFinite(a.depth)),ult=Math.max(...af.map(a=>a.dt));
+  const med=A=>{const s=[...A].sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:NaN;};
+  const medios=f=>{const s=[...af].sort((a,b)=>a.dt-b.dt),h=Math.floor(s.length/2);return[med(s.slice(0,h).map(f)),med(s.slice(h).map(f))];};
+  const [d1,d2]=medios(a=>a.dist),zs=wd.map(a=>a.depth),zr=zs.length?`entre ${num(Math.min(...zs))} y ${num(Math.max(...zs))} km`:'sin datos';
+  const cu={N:0,E:0,S:0,O:0};af.forEach(a=>{cu['NESO'[Math.round(a.az/90)%4]]++;});
+  const pun='Cada punto es una réplica: su color va del azul, las primeras, al rojo, las últimas, y su tamaño crece con la magnitud.';
+  const cerca=wd.length?med(wd.map(a=>a.dist)):NaN;
+  const pz=[wd.filter(a=>a.dist<=cerca),wd.filter(a=>a.dist>cerca)].map(A=>med(A.map(a=>a.depth)));
+  return{
+    q1:[`Gráfico de puntos: distancia de cada réplica al sismo principal del nido ${i} según el día`,
+      `${pun} Eje horizontal: días desde el principal, hasta ${num(ult)}. Eje vertical: distancia al principal, hasta ${num(n.maxDist)} km.
+       La distancia mediana es de ${num(d1)} km en la primera mitad de las ${af.length} réplicas y de ${num(d2)} km en la segunda.
+       ${n.fitDist?`La curva roja es el ajuste de la distancia a la raíz del tiempo, con R² ${num(n.fitDist.r2,2)}.`:''}`],
+    q3:[`Mapa en planta de las réplicas del nido ${i} alrededor del sismo principal`,
+      `${pun} Vista desde arriba con el norte hacia arriba. La cruz central es el sismo principal y los círculos marcan distancias en kilómetros.
+       De las ${af.length} réplicas, ${cu.N} quedan hacia el norte, ${cu.E} hacia el este, ${cu.S} hacia el sur y ${cu.O} hacia el oeste. La más alejada está a ${num(n.maxDist)} km.`],
+    q2:[`Gráfico de puntos: profundidad de cada réplica del nido ${i} según el día`,
+      wd.length?`${pun} Eje horizontal: días desde el principal, hasta ${num(ult)}. Eje vertical invertido: cuanto más abajo, más profundo.
+       Las ${wd.length} réplicas con profundidad conocida están ${zr}, con una mediana de ${num(med(zs))} km.`:'No hay réplicas con profundidad conocida, así que el gráfico está vacío.'],
+    q4:[`Corte vertical del nido ${i}: profundidad de cada réplica según su distancia al principal`,
+      wd.length?`${pun} Eje horizontal: distancia al principal, hasta ${num(Math.max(...wd.map(a=>a.dist)))} km. Eje vertical invertido: profundidad, ${zr}.
+       La profundidad mediana es de ${num(pz[0])} km en la mitad más cercana al principal${isFinite(pz[1])?` y de ${num(pz[1])} km en la más alejada`:''}.`:'No hay réplicas con profundidad conocida, así que el gráfico está vacío.']
+  };
+}
+function descGR(mags,Mc,bf){
+  return ['Gráfico de puntos y línea: número de sismos de fondo que igualan o superan cada magnitud',
+    `Eje horizontal: magnitud, de ${num(Math.min(...mags))} a ${num(Math.max(...mags))}. Eje vertical: número acumulado de sismos, en escala logarítmica.
+     Los puntos bajan de ${mags.length} sismos en total a ${mags.filter(m=>m>=Mc-.05).length} de magnitud ${num(Mc)} o más. Esa magnitud, marcada con una línea ámbar
+     vertical, es a partir de la cual el catálogo se considera completo; los puntos oscuros quedan por debajo. La línea roja es el ajuste de Gutenberg-Richter, con b igual a ${num(bf.b,2)}.`];
+}
+function descHist(sims,obs,mean,reg){
+  const q=p=>sims[Math.floor(p*sims.length)];
+  return [`Histograma: sismos en ${reg} dentro de ventanas al azar, comparados con los registrados tras grandes terremotos lejanos`,
+    `Eje horizontal: número de sismos dentro de las ventanas, de ${Math.min(sims[0],obs)} a ${Math.max(sims[sims.length-1],obs)}. Las barras grises muestran cuántas de las ${sims.length}
+     simulaciones dieron cada número: la media es ${num(mean)} y el 95 % central va de ${q(.025)} a ${q(.975)}. La línea roja vertical marca lo registrado: ${obs},
+     ${obs<q(.025)?'por debajo de':obs>q(.975)?'por encima de':'dentro de'} ese intervalo.`];
 }
 
 /* ==================================================================
    ESTADO GLOBAL Y ORQUESTACIÓN
    ================================================================== */
 const S={events:[],source:'',center:null,days:14,nests:[],sel:0,seen:new Set(),first:false,
-         b:null,Mc:null,minMag:0};
+         minMag:0,estado:'cargando',error:['','']};
 const $=id=>document.getElementById(id);
 const statusEl=$('status');
 function setStatus(m,e){statusEl.textContent=m;statusEl.classList.toggle('error',!!e);}
 
 /* ---------- Navegación entre módulos ---------- */
 const navBtns=[...document.querySelectorAll('.nav button')];
-// Correlación ya no está en la barra superior, pero sigue siendo un módulo:
+// El contraste histórico no está en la barra superior, pero sigue siendo un módulo:
 // se crea un botón oculto para que la navegación lo trate igual que al resto.
 (()=>{
   const b=document.createElement('button');
@@ -1015,7 +995,7 @@ function goto(id){
     o.setAttribute('aria-selected',String(on));
     $(o.getAttribute('aria-controls')).hidden=!on;
   });
-  // La barra inferior refleja el módulo activo (Correlación no está en ella)
+  // La barra inferior refleja el módulo activo (el contraste histórico no está en ella)
   document.querySelectorAll('.tabbar button').forEach(x=>
     x.setAttribute('aria-selected',String(x.dataset.go===id)));
   const pid=b.getAttribute('aria-controls');
@@ -1023,7 +1003,6 @@ function goto(id){
   statusEl.hidden=!SHARED.includes(pid);
   if(pid==='m-sum')setTimeout(renderSummary,0);
   if(pid==='m-map')setTimeout(()=>{map.invalidateSize();},60);
-  if(pid==='m-eew')setTimeout(()=>{mapE.invalidateSize();},60);
   if(pid==='m-nest')setTimeout(()=>{renderNests();renderMig();},0);
   if(pid==='m-fc')setTimeout(()=>{renderOm();renderGRTab();},0);
   window.scrollTo({top:0,behavior:'smooth'});
@@ -1049,7 +1028,6 @@ navBtns.forEach(b=>b.addEventListener('click',()=>{
   statusEl.hidden=!SHARED.includes(id);
   if(id==='m-sum')setTimeout(renderSummary,0);
   if(id==='m-map')setTimeout(()=>{map.invalidateSize();},60);
-  if(id==='m-eew')setTimeout(()=>{mapE.invalidateSize();},60);
   if(id==='m-nest')setTimeout(()=>{renderNests();renderMig();},0);
   if(id==='m-fc')setTimeout(()=>{renderOm();renderGRTab();},0);
 }));
@@ -1124,8 +1102,8 @@ function focusEvent(lat,lon,mk){
 const VERNOTAS={
   '0':  ['Se muestran todos los eventos, incluidos los que solo detectan los aparatos.',
          'Showing every event, including those only instruments detect.'],
-  '2':  ['A partir de M2 empiezan a sentirse cuando el foco es muy superficial, como en esta serie.',
-         'From M2 upwards they start to be felt when the focus is very shallow, as in this sequence.'],
+  '2':  ['A partir de M2 empiezan a sentirse cuando el foco es muy superficial.',
+         'From M2 upwards they start to be felt when the focus is very shallow.'],
   '2.5':['Por debajo de M2,5 la mayoría de la gente no nota nada en condiciones normales.',
          'Below M2.5 most people feel nothing under normal conditions.'],
   '3':  ['A partir de M3 se sienten con claridad cerca del epicentro: objetos que tintinean, puertas que crujen.',
@@ -1137,7 +1115,7 @@ const VERNOTAS={
 function renderMap(fresh){
   markers.clearLayers();
   // Filtro de VISUALIZACIÓN. Deliberadamente no toca S.events: los módulos de
-  // Pronóstico y Nidos necesitan los sismos pequeños para estimar Mc y el
+  // Estadística y Nidos necesitan los sismos pequeños para estimar Mc y el
   // b-value. Filtrar el catálogo de verdad ahí falsearía la estadística.
   const verMin=parseFloat(($('verMag')||{value:'0'}).value)||0;
   const todos=S.events;
@@ -1148,10 +1126,10 @@ function renderMap(fresh){
     const nota=VERNOTAS[($('verMag')||{value:'0'}).value]||VERNOTAS['0'];
     vn.innerHTML=t(
       `${t(nota[0],nota[1])}${verMin>0?` <b>Ocultos ${ocultos} de ${todos.length}</b> por debajo de M${String(verMin).replace('.',',')}.`:''}
-       <br><span style="opacity:.75">Este filtro solo afecta a lo que ves aquí: los módulos de Pronóstico y
+       <br><span style="opacity:.75">Este filtro solo afecta a lo que ves aquí: los módulos de Estadística y
        Nidos siguen usando el catálogo completo, porque necesitan los sismos pequeños para calcular bien.</span>`,
       `${t(nota[0],nota[1])}${verMin>0?` <b>${ocultos} of ${todos.length} hidden</b> below M${verMin}.`:''}
-       <br><span style="opacity:.75">This filter only affects what you see here: the Forecast and Nests
+       <br><span style="opacity:.75">This filter only affects what you see here: the Statistics and Nests
        modules still use the full catalogue, because they need the small events to compute correctly.</span>`);
   }
   $('count').textContent=verMin>0
@@ -1173,7 +1151,7 @@ function renderMap(fresh){
   }else st.hidden=true;
 
   const list=$('list');
-  if(!ev.length){ list.innerHTML='<div class="empty">Sin resultados con estos filtros.</div>'; return; }
+  if(!ev.length){ list.innerHTML=`<div class="empty">${S.estado==='error'?'No se han podido obtener los datos.':'Sin resultados con estos filtros.'}</div>`; return; }
   // orden
   const mode=$('orden').value;
   let arr=[...ev];
@@ -1241,11 +1219,11 @@ function analyzeNest(n){
     R2=Math.hypot(wx,wy);axAz=((Math.atan2(wy,wx)*180/Math.PI)/2+360)%180;
   }
   const hrs=(Date.now()-last.time)/3600000;
-  const trend=nestTrend(n,S.b,S.Mc);
-  // Estado combinando actividad reciente y tendencia proyectada
+  const trend=nestTrend(n);
+  // Estado: hay sismos en las últimas 24 h y, si hay ajuste, a qué ritmo va
   let state='i';
   if(members.length>=3){
-    if(hrs<24) state = trend && trend.toDaily<=0 ? 'd' : 'a';
+    if(hrs<24) state = trend && trend.rateNow<=1 ? 'd' : 'a';
     else state='x';
   }
   return{...n,af,last,first,trend,
@@ -1257,31 +1235,32 @@ function analyzeNest(n){
     maxDist:af.length?Math.max(...af.map(a=>a.dist)):0};
 }
 
+const SINDATOS=()=>S.estado==='error'?'No se han podido obtener los datos.':S.estado==='ok'?'Ningún sismo registrado con estos filtros.':'Consultando los datos…';
 function renderNests(){
   const body=$('nestBody');
   const real=S.nests.filter(n=>n.members.length>=2);
   const iso=S.nests.filter(n=>n.members.length<2);
-  if(!S.events.length){ body.innerHTML='<div class="panel"><div class="empty">Sin datos. Consulta una zona.</div></div>'; return; }
+  if(!S.events.length){ body.innerHTML='<div class="panel"><div class="empty">'+SINDATOS()+'</div></div>'; return; }
   const act=real.filter(n=>n.state==='a');
   const dec=real.filter(n=>n.state==='d');
 
   let h=`<div class="panel"><div class="cards">
     <div class="cell"><div class="k">Nidos</div><div class="v">${real.length}<small>${iso.length} aislados</small></div></div>
-    <div class="cell"><div class="k">Activos</div><div class="v" style="color:${act.length>1?'var(--alert)':'var(--paper)'}">${act.length}<small>sin señal de descenso</small></div></div>
-    <div class="cell"><div class="k">Decayendo</div><div class="v" style="color:var(--amber)">${dec.length}<small>tasa ya bajando</small></div></div>
+    <div class="cell"><div class="k">Activos</div><div class="v" style="color:${act.length>1?'var(--alert)':'var(--paper)'}">${act.length}<small>con sismos en las últimas 24 h</small></div></div>
+    <div class="cell"><div class="k">En descenso</div><div class="v" style="color:var(--amber)">${dec.length}<small>ritmo ajustado: 1/día o menos</small></div></div>
     <div class="cell"><div class="k">Total eventos</div><div class="v">${S.events.length}<small>${S.days} d · ${S.source}</small></div></div>
   </div></div>`;
 
   if(act.length>1){
     h+=`<div class="panel"><div class="flag bad"><b>Varios focos activos a la vez.</b>
-      Hay ${act.length} nidos con actividad reciente y sin descenso claro. Tratar toda la zona como una única
-      serie de réplicas —lo que hace la pestaña Pronóstico— daría un ajuste engañoso. Aquí cada nido lleva su propia curva.</div></div>`;
+      Hay ${act.length} nidos con sismos en las últimas 24 horas. Tratar toda la zona como una única
+      serie de réplicas —lo que hace la pestaña Estadística— daría un ajuste engañoso. Aquí cada nido lleva su propia curva.</div></div>`;
   }
   if(!real.length) h+=`<div class="panel"><div class="empty">Ningún nido con el radio elegido: todos los eventos quedan aislados.<br>Prueba a aumentar el radio del nido.</div></div>`;
 
   real.forEach((n,i)=>{
     const col=NCOL[i%NCOL.length];
-    const S_={a:['st-a','Activo'],d:['st-d','Decayendo'],x:['st-x','Latente'],i:['st-i','Escaso']}[n.state];
+    const S_={a:['st-a','Activo'],d:['st-d','En descenso'],x:['st-x','Sin sismos en 24 h'],i:['st-i','Escaso']}[n.state];
     const nb=Math.min(14,Math.max(1,Math.ceil(n.spanDays)));
     const bars=[];
     for(let b=0;b<nb;b++){
@@ -1299,8 +1278,8 @@ function renderNests(){
           <div class="nmeta">
             ${n.members.length} ev · radio ${n.R.toFixed(1)} km · ext. ${n.maxDist.toFixed(1)} km${n.depthMean!==null?` · prof. ${n.depthMean.toFixed(1)} km`:''}<br>
             ${tr
-              ? `p = ${tr.om.p.toFixed(2)} · tasa actual ${tr.rateNow<0.1?'<0,1':tr.rateNow.toFixed(1)}/día · <b style="color:${tr.toDaily>0?'var(--amber)':'var(--safe)'}">${tr.toDaily>0?`baja de 1/día en ${fmtDur(tr.toDaily)}`:'ya por debajo de 1/día'}</b>`
-              : `último ${fmtRel(n.last.time)} · réplicas insuficientes para tendencia`}
+              ? `p = ${tr.om.p.toFixed(2)} · ritmo ajustado hoy ${tr.rateNow<0.1?'<0,1':tr.rateNow.toFixed(1)}/día · ${tr.n24} en las últimas 24 h`
+              : `último ${fmtRel(n.last.time)} · réplicas insuficientes para ajustar el ritmo`}
           </div>
         </div>
         <span class="nst ${S_[0]}">${S_[1]}</span>
@@ -1312,9 +1291,8 @@ function renderNests(){
   h+=`<div class="panel"><div class="note">
     <b>Cómo se forman.</b> Se toma el sismo mayor sin asignar, se agrupan los eventos dentro de su radio, y se repite.
     Las barras muestran el reparto temporal del nido, de antiguo a reciente.
-    <br><br><b>La tendencia es por nido.</b> Cada foco tiene su propio ajuste de Omori, así que su ritmo de descenso
-    se estima con sus datos y no con los del vecino. «Baja de 1/día en X» es una proyección de la curva ajustada,
-    no una fecha de fin: Omori decae asintóticamente y siempre puede haber una réplica tardía.
+    <br><br><b>El ritmo es por nido.</b> Cada foco tiene su propio ajuste de Omori, hecho con sus datos y no con los
+    del vecino. Describe lo registrado hasta ahora: no indica cuándo terminará la actividad.
     <br><br><b>El radio lo decide todo.</b> Focos separados por menos del doble del radio se fusionan. En la Vega de
     Granada, Alhendín y Gójar distan unos 2 km: con radio de 10 km saldría un solo nido y hacen falta 1–2 km para separarlos.
   </div></div>`;
@@ -1328,55 +1306,41 @@ function renderNests(){
 function renderMig(){
   const body=$('migBody');
   const real=S.nests.filter(n=>n.members.length>=2);
-  if(!real.length){ body.innerHTML='<div class="panel"><div class="empty">No hay nidos que analizar.</div></div>'; return; }
+  if(!real.length){ body.innerHTML=`<div class="panel"><div class="empty">${S.events.length?'No hay nidos que analizar.':SINDATOS()}</div></div>`; return; }
   const idx=Math.min(S.sel,real.length-1),n=real[idx],af=n.af;
   const opts=real.map((x,i)=>`<option value="${i}" ${i===idx?'selected':''}>Nido ${i+1} · M${x.main.mag.toFixed(1)} · ${x.members.length} ev · ${x.main.place}</option>`).join('');
   const tr=n.trend;
 
   let h=`<div class="panel pad"><label for="nsel">Nido analizado</label><select id="nsel">${opts}</select></div>`;
 
-  // --- Bloque de tendencia proyectada ---
+  // --- Ritmo registrado ---
   if(tr){
-    const rows=tr.horizons.map(hz=>{
-      const cells=hz.probs.map(pr=>{
-        const cl=pr.p>=.5?'hi':pr.p<.1?'lo':'';
-        return `<td class="n"><div style="display:flex;align-items:center;gap:7px">
-          <span style="min-width:34px">${(pr.p*100).toFixed(pr.p*100<1?1:0)} %</span>
-          <span class="pbar" style="flex:1"><i class="${cl}" style="width:${(pr.p*100).toFixed(1)}%"></i></span></div></td>`;
-      }).join('');
-      return `<tr><td>${hz.l}</td><td class="n">${hz.n<0.05?'<0,1':hz.n.toFixed(1)}</td>${cells}</tr>`;
-    }).join('');
     h+=`<div class="panel">
       <div class="cards">
-        <div class="cell"><div class="k">Tasa ahora</div><div class="v">${tr.rateNow<0.1?'<0,1':tr.rateNow.toFixed(1)}<small>réplicas/día</small></div></div>
+        <div class="cell"><div class="k">Últimas 24 h</div><div class="v">${tr.n24}<small>réplicas registradas</small></div></div>
+        <div class="cell"><div class="k">Ritmo ajustado hoy</div><div class="v">${tr.rateNow<0.1?'<0,1':tr.rateNow.toFixed(1)}<small>réplicas/día</small></div></div>
         <div class="cell"><div class="k">Exponente p</div><div class="v">${tr.om.p.toFixed(2)}<small>R² = ${tr.om.r2.toFixed(2)}</small></div></div>
-        <div class="cell"><div class="k">Baja de 1/día</div><div class="v" style="color:${tr.toDaily>0?'var(--amber)':'var(--safe)'}">${tr.toDaily>0?fmtDur(tr.toDaily):'ya'}</div></div>
-        <div class="cell"><div class="k">Baja de 1/semana</div><div class="v">${tr.toWeekly>0?fmtDur(tr.toWeekly):'ya'}</div></div>
+        <div class="cell"><div class="k">Réplicas usadas</div><div class="v">${tr.afN}</div></div>
       </div>
       <div class="pad">
-        <h3>Proyección de la tasa</h3>
-        <p class="cnote">Tramo azul: periodo ya observado. Tramo rojo discontinuo: proyección de la curva ajustada. La línea ámbar marca 1 réplica/día.</p>
-        <canvas id="qT"></canvas>
+        <h3>Ritmo registrado del nido</h3>
+        <p class="cnote">Puntos: réplicas por día registradas en cada intervalo. Línea: curva de Omori-Utsu ajustada a esos puntos. No se prolonga más allá de la última réplica.</p>
+        ${grafico('qT',descRitmo(tr.om,`del nido ${idx+1}`))}
       </div>
-      <table>
-        <thead><tr><th>Horizonte</th><th>Réplicas esperadas</th>${tr.horizons[0].probs.map(p=>`<th>P(≥M${p.M.toFixed(1)})</th>`).join('')}</tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
       <div class="note">
-        Proyección basada solo en las ${tr.afN} réplicas de <b>este</b> nido.
-        ${tr.om.r2<0.6?'<b style="color:var(--alert)">El ajuste es pobre (R² bajo): trata las cifras como muy orientativas.</b>':''}
-        Las probabilidades combinan el número esperado con la proporción de magnitudes de Gutenberg-Richter (b = ${tr.b.toFixed(2)}).
-        Omori no contempla que una réplica supere al principal —ocurre en torno al 5 % de las series— ni la activación de fallas vecinas.
+        Ajuste hecho solo con las ${tr.afN} réplicas de <b>este</b> nido.
+        ${tr.om.r2<0.6?'<b style="color:var(--alert)">El ajuste es pobre (R² bajo): la curva describe mal estos datos.</b>':''}
+        Describe lo ya ocurrido; no estima cuántas réplicas habrá ni cuándo terminarán.
       </div>
     </div>`;
   }else{
-    h+=`<div class="panel"><div class="empty">Este nido no tiene réplicas suficientes (mínimo 10 repartidas en el tiempo) para ajustar una tendencia.</div></div>`;
+    h+=`<div class="panel"><div class="empty">Este nido no tiene réplicas suficientes (mínimo 10 repartidas en el tiempo) para ajustar su ritmo.</div></div>`;
   }
 
   if(af.length<5){
     body.innerHTML=h+`<div class="panel"><div class="empty">Con ${af.length} réplica${af.length===1?'':'s'} no se puede medir geometría.</div></div>`;
     bindNsel();
-    if(tr)try{drawTrend($('qT'),tr);}catch(e){console.warn(e);}
+    if(tr)try{drawOmori($('qT'),tr.om);}catch(e){console.warn(e);}
     return;
   }
 
@@ -1384,6 +1348,7 @@ function renderMig(){
   const dir=n.R>0.5,bil=n.R2>0.4&&n.R<=0.5;
   const axD=`${ROSE[Math.round(n.axAz/22.5)%16]}–${ROSE[Math.round(((n.axAz+180)%360)/22.5)%16]}`;
 
+  const D=descNido(n,idx+1);
   h+=`<div class="panel"><div class="cards">
       <div class="cell"><div class="k">Principal</div><div class="v">M${n.main.mag.toFixed(1)}<small>${n.main.place}</small></div></div>
       <div class="cell"><div class="k">Réplicas</div><div class="v">${af.length}<small>${n.spanDays.toFixed(1)} d de serie</small></div></div>
@@ -1396,26 +1361,26 @@ function renderMig(){
       <div class="panel"><div class="pad"><h2>Distancia vs tiempo</h2>
         <p class="cnote">Curva roja: ajuste difusivo r = r₀ + k·√t.</p>
         <div class="legend"><span><i class="sw" style="background:linear-gradient(90deg,#6fb3c7,#d9a441,#e8542a)"></i> primeras → últimas</span><span>tamaño = magnitud</span></div>
-        <canvas id="q1"></canvas></div>
+        ${grafico('q1',D.q1)}</div>
         <div class="note">${n.fitDist?`k = <b>${n.fitDist.m.toFixed(2)} km/√día</b> (R² = ${n.fitDist.r2.toFixed(2)}). ${migr?'Hay expansión medible.':'Sin expansión clara.'}`:'Datos insuficientes.'}</div></div>
       <div class="panel"><div class="pad"><h2>Planta del nido</h2>
         <p class="cnote">Vista cenital centrada en el principal (cruz). Color = momento.</p>
-        <canvas id="q3"></canvas></div>
+        ${grafico('q3',D.q3)}</div>
         <div class="note">Direccional <b>${(n.R*100).toFixed(0)} %</b> · eje <b>${(n.R2*100).toFixed(0)} %</b>. ${dir?`Ruptura unilateral hacia el <b>${n.meanDir}</b>.`:bil?`Ruptura bilateral sobre eje <b>${axD}</b>.`:'Sin plano preferente evidente.'}</div></div>
       <div class="panel"><div class="pad"><h2>Profundidad vs tiempo</h2>
         <p class="cnote">Eje invertido: abajo es más profundo.</p>
-        <canvas id="q2"></canvas></div>
+        ${grafico('q2',D.q2)}</div>
         <div class="note">Rango <b>${n.depthMin!==null?`${n.depthMin.toFixed(1)}–${n.depthMax.toFixed(1)} km`:'—'}</b>. Una franja estrecha sugiere un único plano activo.</div></div>
       <div class="panel"><div class="pad"><h2>Sección</h2>
         <p class="cnote">Corte vertical distancia/profundidad.</p>
-        <canvas id="q4"></canvas></div>
+        ${grafico('q4',D.q4)}</div>
         <div class="note">Una nube dispersa en profundidad sugiere varios segmentos o errores de localización grandes.</div></div>
     </div>`;
   body.innerHTML=h;
   bindNsel();
   const wd=af.filter(a=>isFinite(a.depth));
   try{
-    if(tr)drawTrend($('qT'),tr);
+    if(tr)drawOmori($('qT'),tr.om);
     drawDistTime($('q1'),af,n.fitDist);
     drawPlan($('q3'),n.main,af);
     if(wd.length){drawDepthTime($('q2'),wd);drawSection($('q4'),wd);}
@@ -1426,23 +1391,22 @@ function bindNsel(){
   if(s)s.addEventListener('change',e=>{S.sel=+e.target.value;renderMig();renderNests();});
 }
 
-/* ---------- MÓDULO PRONÓSTICO ---------- */
+/* ---------- MÓDULO ESTADÍSTICA ---------- */
 function renderOm(){
   const body=$('omBody'),ev=S.events;
+  if(!ev.length){ body.innerHTML=`<div class="panel"><div class="empty">${SINDATOS()}</div></div>`; return; }
   if(ev.length<15){ body.innerHTML=`<div class="panel"><div class="empty">Solo ${ev.length} eventos. El ajuste de Omori necesita una serie de réplicas.</div></div>`; return; }
   const main=ev.reduce((a,b)=>b.mag>a.mag?b:a);
   const af=ev.filter(e=>e.time>main.time);
   const fit=fitOmori(af.map(e=>(e.time-main.time)/86400000));
   if(!fit){ body.innerHTML=`<div class="panel"><div class="empty">El sismo mayor es <b>M${main.mag.toFixed(1)}</b> (${main.place}, ${fmtRel(main.time)}) pero solo tiene ${af.length} eventos posteriores.<br>Hacen falta ~10 réplicas repartidas en el tiempo.</div></div>`; return; }
   const now=(Date.now()-main.time)/86400000;
-  const Mc=S.Mc??1.5,b=S.b??1.0;
-  const ths=[Mc+1,Mc+2].map(v=>+v.toFixed(1));
-  const rows=[{l:'24 h',d:1},{l:'7 días',d:7},{l:'30 días',d:30}].map(hz=>{
-    const n=Math.max(0,omoriExpected(fit,now,now+hz.d));
-    const cells=ths.map(M=>{const p=pOne(n*10**(-b*(M-Mc)));
-      return `<td class="n">${(p*100).toFixed(p*100<1?1:0)} %</td>`;}).join('');
-    return `<tr><td>${hz.l}</td><td class="n">${n<0.05?'<0,1':n.toFixed(1)}</td>${cells}</tr>`;
-  }).join('');
+  // Recuento de lo registrado por tramos desde el principal
+  const rows=[['Primer día',0,1],['Días 2 a 7',1,7],['Días 8 a 30',7,30],['Después del día 30',30,Infinity]]
+    .filter(([,a])=>now>a).map(([l,a,z])=>{
+      const fin=Math.min(z,now),k=af.filter(e=>{const d=(e.time-main.time)/86400000;return d>a&&d<=z;}).length,r=k/(fin-a);
+      return `<tr><td>${l}${z>now?' (hasta ahora)':''}</td><td class="n">${k}</td><td class="n">${r.toFixed(1)}</td></tr>`;
+    }).join('');
   const q=fit.r2>=.85?['bueno','var(--safe)']:fit.r2>=.6?['aceptable','var(--amber)']:['pobre','var(--alert)'];
   const multi=S.nests.filter(n=>n.members.length>=2&&n.state==='a').length;
   body.innerHTML=`
@@ -1457,19 +1421,20 @@ function renderOm(){
       <div class="cell"><div class="k">Ajuste</div><div class="v" style="color:${q[1]};font-size:17px">${q[0]}<small>R² = ${fit.r2.toFixed(2)}</small></div></div>
     </div></div>
     <div class="grid2">
-      <div class="panel"><div class="pad"><h2>Decaimiento observado</h2>
-        <p class="cnote">Puntos: tasa real por día en intervalos logarítmicos. Línea: Omori-Utsu ajustada.</p>
-        <canvas id="qO"></canvas></div></div>
+      <div class="panel"><div class="pad"><h2>Ritmo registrado</h2>
+        <p class="cnote">Puntos: tasa real por día en intervalos logarítmicos. Línea: curva de Omori-Utsu ajustada a esos puntos.</p>
+        ${grafico('qO',descRitmo(fit,'de la zona'))}</div></div>
       <div class="panel">
-        <div class="lhead"><h2>Réplicas esperadas</h2><span style="font-size:10.5px;color:var(--ink-dim)">desde ahora</span></div>
-        <table><thead><tr><th>Horizonte</th><th>Nº esperado</th>${ths.map(M=>`<th>P(≥M${M.toFixed(1)})</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
-        <div class="note">«P(≥M4,0) = 12 %» significa que cabe esperar al menos una réplica así en 12 de cada 100 escenarios equivalentes. El exponente <b>p = ${fit.p.toFixed(2)}</b> mide la rapidez del decaimiento; cerca de 1 es lo típico.${fit.r2<.6?'<br><b style="color:var(--alert)">Ajuste pobre: cifras muy orientativas.</b>':''}</div>
+        <div class="lhead"><h2>Réplicas registradas</h2><span style="font-size:10.5px;color:var(--ink-dim)">desde el sismo mayor</span></div>
+        <table><thead><tr><th>Periodo</th><th>Registradas</th><th>Por día</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="note">Aquí se cuenta como réplica todo sismo de la zona posterior al mayor. El exponente <b>p = ${fit.p.toFixed(2)}</b> mide la rapidez con la que ha bajado el ritmo; cerca de 1 es lo típico.${fit.r2<.6?'<br><b style="color:var(--alert)">Ajuste pobre: la curva describe mal estos datos.</b>':''}</div>
       </div>
     </div>`;
   try{drawOmori($('qO'),fit);}catch(e){console.warn(e);}
 }
 function renderGRTab(){
   const body=$('grBody'),ev=S.events;
+  if(!ev.length){ body.innerHTML=`<div class="panel"><div class="empty">${SINDATOS()}</div></div>`; return; }
   const dc=decluster(ev),bg=dc.background;
   const mags=bg.map(e=>e.mag).filter(isFinite);
   const Mc=estimateMc(mags),bf=Mc!==null?bValue(mags,Mc):null;
@@ -1477,38 +1442,33 @@ function renderGRTab(){
     body.innerHTML=`<div class="panel"><div class="empty">Muestra insuficiente tras declusterizar: ${mags.length} sismos independientes de ${ev.length} (${dc.removed} eran réplicas).<br>Hacen falta ~25 por encima de Mc. Amplía radio o periodo.</div></div>`;
     return;
   }
-  const years=S.days/365.25;
-  const nMc=mags.filter(m=>m>=Mc-.05).length,rate=nMc/years,aV=Math.log10(rate)+bf.b*Mc;
+  const nMc=mags.filter(m=>m>=Mc-.05).length,rate=nMc/S.days;
   const magsRaw=ev.map(e=>e.mag).filter(isFinite);
   const McR=estimateMc(magsRaw),bR=McR!==null?bValue(magsRaw,McR):null;
   const pct=ev.length?dc.removed/ev.length*100:0;
-  const spans=[{l:'1 año',y:1},{l:'10 años',y:10},{l:'50 años',y:50}];
-  const rows=[Mc+1,Mc+1.5,Mc+2,Mc+2.5].map(v=>+v.toFixed(1)).map(M=>{
-    const lam=10**(aV-bf.b*M),rp=lam>0?1/lam:Infinity;
-    const cells=spans.map(s=>{const p=pOne(lam*s.y),cl=p>=.5?'hi':p<.1?'lo':'';
-      return `<td class="n"><div style="display:flex;align-items:center;gap:7px"><span style="min-width:34px">${(p*100).toFixed(p*100<1?1:0)} %</span><span class="pbar" style="flex:1"><i class="${cl}" style="width:${(p*100).toFixed(1)}%"></i></span></div></td>`;}).join('');
-    return `<tr><td><b>M ≥ ${M.toFixed(1)}</b></td><td class="n">${rp===Infinity?'—':rp<1?`${(rp*12).toFixed(0)} meses`:`${rp.toFixed(0)} años`}</td>${cells}</tr>`;
-  }).join('');
+  const rows=[...new Set([Mc,...[1,2,3,4,5,6,7,8].filter(v=>v>Mc)])]
+    .map(M=>[M,ev.filter(e=>e.mag>=M-1e-9).length,mags.filter(m=>m>=M-1e-9).length]).filter(r=>r[1]>0)
+    .map(([M,a,b])=>`<tr><td><b>M ≥ ${M.toFixed(1)}</b></td><td class="n">${a}</td><td class="n">${b}</td></tr>`).join('');
   body.innerHTML=`
     <div class="panel"><div class="cards">
       <div class="cell"><div class="k">b-value</div><div class="v">${bf.b.toFixed(2)}<small>± ${bf.sigma.toFixed(2)}</small></div></div>
       <div class="cell"><div class="k">Mc</div><div class="v">${Mc.toFixed(1)}</div></div>
       <div class="cell"><div class="k">Réplicas descartadas</div><div class="v" style="color:${pct>50?'var(--amber)':'var(--paper)'}">${dc.removed}<small>${pct.toFixed(0)} % · ${dc.clusters} racimos</small></div></div>
       <div class="cell"><div class="k">Sismos de fondo</div><div class="v">${bg.length}<small>muestra útil ${bf.n}</small></div></div>
-      <div class="cell"><div class="k">Tasa ≥ Mc</div><div class="v">${rate<1?rate.toFixed(2):rate.toFixed(0)}<small>por año</small></div></div>
+      <div class="cell"><div class="k">Tasa ≥ Mc</div><div class="v">${rate.toFixed(rate<1?2:1)}<small>por día en el periodo</small></div></div>
     </div></div>
-    ${bR?`<div class="panel"><div class="note" style="border-top:none"><b>Efecto de la declusterización.</b> Con el catálogo crudo el b-value sería <b>${bR.b.toFixed(2)}</b> (Mc ${McR.toFixed(1)}); sin racimos queda en <b>${bf.b.toFixed(2)}</b> (Mc ${Mc.toFixed(1)}). ${Math.abs(bR.b-bf.b)>=.1?`La diferencia de ${Math.abs(bR.b-bf.b).toFixed(2)} es apreciable: las réplicas habrían ${bR.b>bf.b?'inflado':'reducido'} el resultado y con él toda la tabla.`:'La diferencia es pequeña: en esta ventana no domina ninguna serie de réplicas.'}</div></div>`:''}
+    ${bR?`<div class="panel"><div class="note" style="border-top:none"><b>Efecto de la declusterización.</b> Con el catálogo crudo el b-value sería <b>${bR.b.toFixed(2)}</b> (Mc ${McR.toFixed(1)}); sin racimos queda en <b>${bf.b.toFixed(2)}</b> (Mc ${Mc.toFixed(1)}). ${Math.abs(bR.b-bf.b)>=.1?`La diferencia de ${Math.abs(bR.b-bf.b).toFixed(2)} es apreciable: las réplicas habrían ${bR.b>bf.b?'inflado':'reducido'} el resultado.`:'La diferencia es pequeña: en esta ventana no domina ninguna serie de réplicas.'}</div></div>`:''}
     <div class="grid2">
       <div class="panel"><div class="pad"><h2>Magnitud – frecuencia</h2>
         <p class="cnote">Solo sismos de fondo. Claros: por encima de Mc, fiables. Oscuros: por debajo, catálogo incompleto.</p>
-        <canvas id="qG"></canvas></div></div>
+        ${grafico('qG',descGR(mags,Mc,bf))}</div></div>
       <div class="panel">
-        <div class="lhead"><h2>Probabilidad</h2><span style="font-size:10.5px;color:var(--ink-dim)">Poisson</span></div>
-        <table><thead><tr><th>Magnitud</th><th>Retorno</th>${spans.map(s=>`<th>${s.l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
-        <div class="note">Extrapola la tasa observada en ${years<1?`${S.days} días`:`${years.toFixed(1)} años`} hacia magnitudes mayores. Cuanto más lejos de los datos reales, menos fiable.${years<1?'<br><b style="color:var(--alert)">Ventana menor de un año: demasiado corta para peligrosidad a largo plazo.</b>':''}</div>
+        <div class="lhead"><h2>Sismos registrados</h2><span style="font-size:10.5px;color:var(--ink-dim)">${S.days} días</span></div>
+        <table><thead><tr><th>Magnitud</th><th>Todos</th><th>De fondo</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="note">Recuento de los sismos del catálogo consultado. «De fondo» son los que quedan al quitar los que Gardner-Knopoff asigna a un sismo mayor.</div>
       </div>
     </div>
-    <div class="panel"><div class="note" style="border-top:none"><b>Límites.</b> Poisson supone independencia y tasa constante. La independencia se fuerza con Gardner-Knopoff, que usa ventanas fijas calibradas en California en 1974 y puede descartar de más o de menos. La tasa constante es discutible a escala de ciclo sísmico. No usa geología ni fallas concretas. Los mapas oficiales (NCSE-02) incorporan todo eso.</div></div>`;
+    <div class="panel"><div class="note" style="border-top:none"><b>Límites.</b> Gardner-Knopoff usa ventanas fijas publicadas en 1974 y puede descartar de más o de menos. El b-value sale de una muestra pequeña y de un periodo corto: describe estos datos y no permite calcular la probabilidad de un terremoto futuro. Para la peligrosidad de una zona, consulta los mapas oficiales.</div></div>`;
   try{drawGR($('qG'),mags,Mc,bf);}catch(e){console.warn(e);}
 }
 
@@ -1552,31 +1512,27 @@ function classify(){
    "va a peor", cuando es exactamente lo que marca la estadística. */
 function bloqueRitmo(c){
   if(c.code==='tranquilo')return '';
-  const reinicio=c.act.length>1||(c.real.length>1&&c.real.some(n=>n.main.id!==c.big.id&&n.main.mag>=3.5&&(Date.now()-n.main.time)/864e5<c.daysSinceBig));
+  const reinicio=c.real.length>1&&c.real.some(n=>n.main.id!==c.big.id&&n.main.mag>=3.5&&(Date.now()-n.main.time)/864e5<c.daysSinceBig);
   return t(`
     <p style="margin:0 0 10px">Las réplicas <b>no se reparten por igual en el tiempo</b>: se amontonan al
-    principio y luego se van espaciando. Como referencia, alrededor de la mitad de todas las que va a
-    haber ocurren el primer día, y la mitad de las que queden, en la semana siguiente. Por eso al
-    principio parecen constantes y a los diez días parecen sueltas, aunque el descenso sea suave.</p>
+    principio y luego se van espaciando. Por eso al principio parecen constantes y después, sueltas.</p>
     <p style="margin:0 0 10px">Además llegan <b>en racimos, no con regularidad</b>. Puedes notar tres en
-    veinte minutos y después seis horas de calma. Eso es normal y no significa que vaya a más: es cómo
-    se comporta este fenómeno, no una señal de nada.</p>
+    veinte minutos y después seis horas de calma. Un racimo, por sí solo, no permite saber
+    si la actividad irá a más o a menos.</p>
     ${reinicio?`<p style="margin:0"><b style="color:var(--amber)">Y una réplica grande reinicia el reloj.</b>
     Cuando dentro de la serie ocurre otro terremoto importante, este genera a su vez sus propias réplicas,
     con su propia concentración inicial. Por eso el ritmo puede repuntar días después del primero en lugar
-    de bajar de forma limpia. Es lo que se aprecia ahora mismo en esta zona.</p>`:''}`,
+    de bajar de forma limpia. En esta zona se ha registrado otro terremoto de magnitud 3,5 o más después del mayor.</p>`:''}`,
     `
     <p style="margin:0 0 10px">Aftershocks are <b>not spread evenly over time</b>: they cluster at the start
-    and then space out. As a rule of thumb, about half of all the aftershocks that will occur happen on the
-    first day, and half of the rest during the following week. That's why they feel constant at first and
-    occasional ten days later, even though the decline is gradual.</p>
+    and then space out. That's why they feel constant at first and occasional later.</p>
     <p style="margin:0 0 10px">They also arrive <b>in bursts, not at regular intervals</b>. You may feel three
-    in twenty minutes and then six quiet hours. That is normal and does not mean things are getting worse —
-    it's how this phenomenon behaves, not a warning sign.</p>
+    in twenty minutes and then six quiet hours. A burst on its own does not tell you
+    whether activity will increase or decrease.</p>
     ${reinicio?`<p style="margin:0"><b style="color:var(--amber)">And a large aftershock resets the clock.</b>
     When another significant earthquake occurs within the sequence, it produces its own aftershocks, with its
-    own initial burst. That's why the rate can rise again days later instead of declining smoothly. That is
-    what this area is showing right now.</p>`:''}`);
+    own initial burst. That's why the rate can rise again days later instead of declining smoothly. In this
+    area, another earthquake of magnitude 3.5 or above was recorded after the largest one.</p>`:''}`);
 }
 
 /* Seguridad. Terminología tomada literal de las fuentes oficiales en inglés
@@ -1639,9 +1595,32 @@ function renderSummary(){
   const R=recFor(S.center&&S.center.cc);
   const zona=S.center?S.center.label:'la zona';
 
+  const panelSeguridad=`
+    <div class="panel">
+      <div class="pad"><h2>${t('¿Qué hago?','What do I do?')}</h2></div>
+      ${bloqueSeguridad(false,R)}
+      <div class="note">${t(
+        `Fuente oficial para tu zona: <a href="${R.url}" target="_blank" rel="noopener">${R.urlN}</a>.
+         Sigue siempre las indicaciones de ${R.org} por delante de esta página.`,
+        `Official source for your area: <a href="${R.url}" target="_blank" rel="noopener">${R.urlN}</a>.
+         Always follow ${R.org} before this page.`)}</div>
+    </div>`;
+
   if(c.code==='none'){
-    body.innerHTML=`<div class="panel"><div class="empty">
-      Sin datos todavía para ${zona}.<br>Si acabas de abrir la página, espera unos segundos.</div></div>`;
+    // Tres vacíos distintos: cargando, consulta fallida y consulta sin sismos.
+    // Confundirlos haría pasar un fallo de red por ausencia de terremotos.
+    const msg=S.estado==='error'
+      ? t(`<b>No se han podido obtener los datos.</b> ${S.error[0]}<br>Esto no significa que no haya habido
+           terremotos. Vuelve a intentarlo o consulta la fuente oficial.`,
+          `<b>The data could not be loaded.</b> ${S.error[1]}<br>This does not mean there have been no
+           earthquakes. Try again or check the official source.`)
+      : S.estado==='ok'
+      ? t(`<b>Ningún terremoto registrado con estos filtros</b> en ${zona} en los últimos ${S.days} días, según ${S.source}.<br>
+           Puede haber sismos que el catálogo no recoja. Prueba con más radio, más días o menos magnitud.`,
+          `<b>No earthquakes recorded with these filters</b> in ${zona} over the last ${S.days} days, according to ${S.source}.<br>
+           There may be earthquakes the catalogue does not include. Try a larger radius, more days or a lower magnitude.`)
+      : t('Consultando los datos…','Loading data…');
+    body.innerHTML=`<div class="panel"><div class="empty">${msg}</div></div>`+(S.estado==='cargando'?'':panelSeguridad);
     return;
   }
 
@@ -1660,10 +1639,10 @@ function renderSummary(){
     pasado=t(
       `En los últimos ${S.days} días se han registrado <b>${c.total} terremotos</b> en ${zona} y
        alrededores, todos por debajo de magnitud ${FELT}. Son movimientos que los aparatos detectan
-       pero que las personas no notan. Es la actividad de fondo normal.`,
+       pero que normalmente no se notan.`,
       `Over the last ${S.days} days, <b>${c.total} earthquakes</b> have been recorded in and around
        ${zona}, all below magnitude ${FELT}. These are movements instruments detect but people do not
-       feel. This is normal background activity.`);
+       usually feel.`);
   }else{
     const cuando=fmtRel(c.big.time);
     pasado=t(
@@ -1696,88 +1675,22 @@ function renderSummary(){
     }
   }
 
-  // ---------- 2. ¿VA A SEGUIR? ----------
-  let seguir,seguirNota='';
-  if(c.code==='tranquilo'){
-    seguir=t(
-      `No hay ninguna serie en marcha. Esta zona seguirá teniendo pequeños movimientos de vez en cuando,
-       como siempre, sin que eso signifique nada especial.`,
-      `There is no sequence under way. This area will keep having small movements from time to time, as
-       it always has, without that meaning anything in particular.`);
-  }else if(c.tr){
-    const tr=c.tr;
-    // Se traduce el total esperado a los que la gente puede llegar a notar (>=FELT).
-    // Decir "147 temblores" asusta sin informar, cuando la mayoría son imperceptibles.
-    const frac=tr.Mc<FELT?Math.pow(10,-tr.b*(FELT-tr.Mc)):1;
-    const f24=tr.horizons[0].n*frac, f7=tr.horizons[1].n*frac;
-    const say=v=>v<0.5?t('menos de 1','fewer than 1'):Math.round(v);
-    seguir=t(
-      `Sí, es previsible que continúen las réplicas, cada vez menos frecuentes. Según cómo está decayendo
-       la serie hasta ahora, cabe esperar del orden de <b>${say(f24)}</b>
-       ${f24<1.5?'temblor perceptible':'temblores perceptibles'} en las próximas 24 horas y
-       <b>${say(f7)}</b> en la próxima semana. Contando también los que solo detectan los aparatos,
-       serían unos ${Math.round(tr.horizons[1].n)} en la semana.`,
-      `Yes, aftershocks are expected to continue, becoming less frequent. Based on how the sequence is
-       decaying so far, expect on the order of <b>${say(f24)}</b>
-       ${f24<1.5?'noticeable tremor':'noticeable tremors'} in the next 24 hours and <b>${say(f7)}</b>
-       over the coming week. Counting those only instruments detect, it would be around
-       ${Math.round(tr.horizons[1].n)} for the week.`);
-    seguir+= tr.toDaily>0
-      ? t(` El ritmo bajaría de un temblor al día dentro de <b>${fmtDur(tr.toDaily)}</b> aproximadamente.`,
-          ` The rate would drop below one tremor a day in roughly <b>${fmtDur(tr.toDaily)}</b>.`)
-      : t(` El ritmo ya ha bajado de un temblor al día.`,
-          ` The rate has already fallen below one tremor a day.`);
-    const pr=tr.horizons[1].probs[0];
-    if(pr){
-      const pc=Math.round(pr.p*100);
-      seguir+=t(
-        ` La probabilidad de que alguno de la próxima semana alcance magnitud ${pr.M.toFixed(1)} o más es
-         de aproximadamente <b>${pc} %</b>: es decir, ocurriría en ${pc} de cada 100 situaciones parecidas,
-         y no ocurriría en las otras ${100-pc}.`,
-        ` The chance that one of next week's reaches magnitude ${pr.M.toFixed(1)} or above is roughly
-         <b>${pc}%</b>: it would happen in ${pc} out of 100 comparable situations, and not in the other
-         ${100-pc}.`);
-    }
-    if(tr.om.r2<0.6)seguirNota=t(
-      'El cálculo se apoya en pocos datos todavía, así que estas cifras son muy orientativas.',
-      'The calculation still rests on limited data, so these figures are rough indications only.');
-  }else{
-    seguir=t(
-      `Todavía no hay suficientes datos para calcular cómo evolucionará. Lo habitual tras un terremoto es
-       que le sigan réplicas más pequeñas que van espaciándose con los días, pero nadie puede decir
-       cuántas ni cuándo terminarán exactamente.`,
-      `There is not enough data yet to model how this will evolve. Typically an earthquake is followed by
-       smaller aftershocks that space out over the days, but nobody can say how many or exactly when they
-       will stop.`);
-  }
-  if(c.act.length>1){
-    seguirNota+=(seguirNota?' ':'')+t(
-      `Hay <b>${c.act.length} focos activos a la vez</b> en la zona, no uno solo, así que la actividad
-       puede repuntar en un punto aunque baje en otro.`,
-      `There are <b>${c.act.length} active foci at once</b> in the area, not just one, so activity can
-       pick up at one spot while easing at another.`);
-  }
+  // ---------- 2. ¿CÓMO VA EL RITMO? ----------
+  // Solo recuentos de lo registrado. Aquí había previsiones de réplicas y su
+  // probabilidad; se retiraron porque no tenían detrás una fuente oficial.
+  const cuenta=(a,b)=>S.events.filter(e=>{const d=(Date.now()-e.time)/864e5;return d>=a&&d<b;}).length;
+  let seguir=t(
+    `En las últimas 24 horas se han registrado <b>${cuenta(0,1)}</b> temblores; en las 24 horas anteriores, <b>${cuenta(1,2)}</b>.`,
+    `<b>${cuenta(0,1)}</b> tremors were recorded in the last 24 hours, and <b>${cuenta(1,2)}</b> in the 24 hours before that.`);
+  if(S.days>=14)seguir+=t(
+    ` En los últimos 7 días, <b>${cuenta(0,7)}</b>; en los 7 anteriores, <b>${cuenta(7,14)}</b>.`,
+    ` Over the last 7 days, <b>${cuenta(0,7)}</b>; over the 7 days before, <b>${cuenta(7,14)}</b>.`);
+  const seguirNota=c.act.length>1?t(
+    `Hay <b>${c.act.length} focos con sismos en las últimas 24 horas</b>, no uno solo.`,
+    `<b>${c.act.length} separate foci</b> have had earthquakes in the last 24 hours, not just one.`):'';
 
   // ---------- 3. ¿QUÉ HAGO? ----------
-  const grave=c.code==='fuerte'||c.code==='serie';
-  const _acciones_obsoletas=grave?[
-    ['Durante un temblor','Agáchate, cúbrete bajo una mesa resistente y agárrate hasta que pare. No corras a la calle mientras tiembla: la mayoría de heridos se producen al huir, por caídas y objetos que se desprenden.'],
-    ['Aléjate de fachadas dañadas','Cornisas, balcones, tejas y muros agrietados son lo primero que cae en una réplica. Si tu edificio tiene daños visibles del temblor anterior, no te sitúes debajo.'],
-    ['Revisa tu vivienda','Busca grietas nuevas en muros de carga, puertas que ya no cierran, o suelos desnivelados. Si ves algo así, no duermas allí y pide una inspección técnica.'],
-    ['Asegura lo que pueda caer','Estanterías altas, televisores, cuadros pesados y objetos sobre las camas. Es lo más eficaz que puedes hacer en diez minutos.'],
-    ['Ten preparado lo básico','Linterna, agua, medicación habitual, calzado cerrado junto a la cama y el móvil cargado.'],
-    R.em?[`Llama al ${R.em}`,'Solo ante heridos, fuego, olor a gas o riesgo de derrumbe. Mantener las líneas libres permite atender las urgencias reales.']
-        :['Emergencias','Ten localizado el número de emergencias de tu país. Úsalo solo ante heridos, fuego, olor a gas o riesgo de derrumbe.']
-  ]:[
-    ['Asegura lo que pueda caer','Estanterías altas, televisores y objetos pesados sobre camas o sofás. Es la medida más eficaz y se hace en un rato.'],
-    ['Sabe qué hacer si tiembla','Agacharse, cubrirse bajo algo resistente y agarrarse hasta que pare. No salir corriendo mientras dura.'],
-    ['Ten lo básico a mano','Linterna, agua y calzado cerrado junto a la cama.'],
-    R.em?[`El ${R.em} es para emergencias`,'Ante heridos, fuego u olor a gas. Para saber si un temblor se ha registrado, consulta la fuente oficial en vez de llamar.']
-        :['Emergencias','Ten localizado el número de emergencias de tu país. Para saber si un temblor se ha registrado, consulta la fuente oficial en vez de llamar.']
-  ];
-
   const ritmo=bloqueRitmo(c);
-  const seguridad=bloqueSeguridad(grave,R);
 
   body.innerHTML=`
     <div class="panel">
@@ -1793,18 +1706,15 @@ function renderSummary(){
     </div>
 
     <div class="panel">
-      <div class="pad"><h2>${t('¿Va a seguir?','Will it continue?')}</h2></div>
+      <div class="pad"><h2>${t('¿Cómo va el ritmo?','How is the rate changing?')}</h2></div>
       <div class="note" style="border-top:none;font-size:13px;padding-top:0">${seguir}</div>
       ${seguirNota?`<div class="flag" style="margin:0 16px 14px">${seguirNota}</div>`:''}
       <div class="note">${t(
-        `<b>Nadie puede predecir terremotos.</b> No existe forma de saber el día, la hora ni el lugar
-         exacto del próximo. Lo que hay arriba son probabilidades calculadas a partir de cómo se está
-         comportando esta serie, del mismo tipo que las que publican los organismos oficiales. Sirven
-         para hacerse una idea, no para tomar decisiones de seguridad.`,
-        `<b>Nobody can predict earthquakes.</b> There is no way to know the day, time or exact place of
-         the next one. What you see above are probabilities derived from how this sequence is behaving,
-         the same kind official agencies publish. They help you form a picture — they are not a basis
-         for safety decisions.`)}</div>
+        `<b>Nadie puede predecir terremotos.</b> Estos son recuentos de lo ya registrado: que bajen no garantiza
+         que haya terminado, y que suban no anuncia uno mayor. Para saber qué esperar, consulta la fuente oficial que figura más abajo.`,
+        `<b>Nobody can predict earthquakes.</b> These are counts of what has already been recorded: a drop does
+         not guarantee it is over, and a rise does not announce a larger one. For what to expect, check
+         the official source listed below.`)}</div>
     </div>
 
     ${ritmo?`<div class="panel">
@@ -1812,31 +1722,23 @@ function renderSummary(){
       <div class="note" style="border-top:none;font-size:13px;padding-top:0">${ritmo}</div>
     </div>`:''}
 
-    <div class="panel">
-      <div class="pad"><h2>${t('¿Qué hago?','What do I do?')}</h2></div>
-      ${seguridad}
-      <div class="note">${t(
-        `Fuente oficial para tu zona: <a href="${R.url}" target="_blank" rel="noopener">${R.urlN}</a>.
-         Sigue siempre las indicaciones de ${R.org} por delante de esta página.`,
-        `Official source for your area: <a href="${R.url}" target="_blank" rel="noopener">${R.urlN}</a>.
-         Always follow ${R.org} before this page.`)}</div>
-    </div>
+    ${panelSeguridad}
 
     <div class="panel">
       <div class="note" style="border-top:none">${t(
         `Este resumen se genera automáticamente a partir del catálogo de ${S.source}, con los ${c.total}
          eventos registrados en ${S.days} días alrededor de ${zona}. Los catálogos automáticos se revisan
          después, así que magnitudes y profundidades pueden cambiar en las horas siguientes a un terremoto.
-         Para el detalle técnico —decaimiento, focos, peligrosidad— usa las otras pestañas.
+         Para el detalle —focos, ritmo y magnitudes— usa las otras pestañas.
          <br><br><b>Esto no es un servicio oficial.</b> Es un proyecto personal hecho con datos públicos.
          Los métodos son los estándar de la disciplina; la implementación es mía y puede tener errores.
-         Si ves alguno, cuéntamelo — hay un formulario al final de la página.`,
+         Si ves alguno, cuéntamelo: el correo está al final de la página.`,
         `This overview is generated automatically from the ${S.source} catalogue, using the ${c.total} events
          recorded over ${S.days} days around ${zona}. Automatic catalogues are reviewed afterwards, so
          magnitudes and depths can change in the hours following an earthquake.
          <br><br><b>This is not an official service.</b> It is a personal project built on public data.
          The methods are standard in the field; the implementation is mine and may contain errors.
-         If you spot one, please tell me — there is a form at the bottom of the page.`)}
+         If you spot one, please tell me: the email address is at the bottom of the page.`)}
       </div>
     </div>`;
 }
@@ -1844,18 +1746,20 @@ let inFlight=null,liveTimer=null,lastUpd=null;
 async function run(opts){
   const silent=!!(opts&&opts.silent);
   if(inFlight)inFlight.abort();
-  inFlight=new AbortController();
+  const ctl=inFlight=new AbortController();
   if(!silent)$('run').disabled=true;
   const name=$('loc').value.trim();
   const radiusKm=parseInt($('rad').value,10);
   const days=parseInt($('per').value,10);
   const minMag=parseFloat($('mag').value);
-  S.days=days;S.minMag=minMag;
+  let g=null;
   try{
     if(!silent)setStatus(`Consultando ${name}…`);
-    const g=await geocode(name);
-    S.center=g;
-    const{events:raw,source}=await fetchCatalog({...g,radiusKm},days,minMag,inFlight.signal);
+    g=await geocode(name);
+    if(ctl.signal.aborted)return;            // ya hay otra consulta más reciente
+    const{events:raw,source}=await fetchCatalog({...g,radiusKm},days,minMag,ctl.signal);
+    // Se asigna todo junto: zona y periodo no cambian si la consulta falla
+    S.center=g;S.days=days;S.minMag=minMag;S.estado='ok';
     // Los catálogos automáticos traen a veces registros incompletos: se descartan
     // para que no aparezcan como «NaN» ni distorsionen los cálculos.
     const events=raw.filter(e=>isFinite(e.time)&&isFinite(e.mag)&&isFinite(e.lat)&&isFinite(e.lon));
@@ -1863,14 +1767,9 @@ async function run(opts){
     S.dropped=raw.length-events.length;
     // eventos nuevos respecto al refresco anterior
     let fresh=null;
-    if(S.first){ fresh=new Set(events.filter(e=>!S.seen.has(e.id)).map(e=>e.id)); }
+    if(silent&&S.first){ fresh=new Set(events.filter(e=>!S.seen.has(e.id)).map(e=>e.id)); }
     S.seen=new Set(events.map(e=>e.id));S.first=true;
     S.events=events;
-    // parámetros globales usados por las tendencias por nido
-    const mg=events.map(e=>e.mag).filter(isFinite);
-    S.Mc=estimateMc(mg);
-    const bb=S.Mc!==null?bValue(mg,S.Mc):null;
-    S.b=bb?bb.b:null;
 
     if(!silent||!homeView){
       const z=radiusKm>150?7:radiusKm>75?8:radiusKm>35?9:10;
@@ -1888,7 +1787,6 @@ async function run(opts){
     if(S.sel>=S.nests.filter(n=>n.members.length>=2).length)S.sel=0;
 
     renderSummary();renderMap(fresh);renderNests();renderMig();renderOm();renderGRTab();
-    fillEewSources();
 
     const nn=fresh?fresh.size:0;
     setStatus(nn
@@ -1897,8 +1795,23 @@ async function run(opts){
     lastUpd=Date.now();paintUpd();savePrefs();
   }catch(e){
     if(e.name==='AbortError')return;
-    setStatus(e.message||'Error al obtener datos.',true);
-  }finally{ inFlight=null;$('run').disabled=false; }
+    // fetch lanza TypeError si no hay red o el servicio no es accesible
+    const msg=e instanceof TypeError
+      ? ['No hay conexión con los servicios de datos.','Cannot reach the data services.']
+      : e.message?[e.message,e.message]:['Error al obtener datos.','Error loading data.'];
+    if(silent&&S.estado==='ok'){
+      // Falló un refresco: se conservan los datos y se dice de cuándo son
+      setStatus(`${t(...msg)} ${t('Se muestran los datos de','Showing data from')} ${fmtRel(lastUpd)}.`,true);
+      return;
+    }
+    // Consulta nueva fallida: no se dejan en pantalla los datos de la anterior
+    S.estado='error';S.error=msg.map(esc);S.center=g;S.events=[];S.nests=[];S.first=false;S.seen=new Set();lastUpd=null;
+    if(centerMk)map.removeLayer(centerMk);
+    if(ringLayer)map.removeLayer(ringLayer);
+    renderSummary();renderMap();renderNests();renderMig();renderOm();renderGRTab();paintUpd();
+    setStatus(t(...msg),true);
+  }finally{ if(inFlight===ctl){inFlight=null;$('run').disabled=false;} }
+
 }
 function paintUpd(){
   if(!lastUpd){$('upd').textContent='';return;}
@@ -1923,13 +1836,15 @@ $('geo').addEventListener('click',()=>{
   if(!navigator.geolocation){setStatus('Tu navegador no permite geolocalización.',true);return;}
   $('geo').disabled=true;setStatus('Obteniendo tu ubicación…');
   navigator.geolocation.getCurrentPosition(async pos=>{
-    const{latitude:la,longitude:lo}=pos.coords;
+    // Dos decimales (en torno a 1 km) bastan para un radio de 25 km o más:
+    // la posición exacta no sale del navegador.
+    const la=+pos.coords.latitude.toFixed(2),lo=+pos.coords.longitude.toFixed(2);
     try{
       const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${la}&lon=${lo}`,{headers:{'Accept-Language':'es'}});
       const d=await r.json(),a=d.address||{};
-      const pl=a.city||a.town||a.village||a.county||a.state||`${la.toFixed(3)}, ${lo.toFixed(3)}`;
+      const pl=a.city||a.town||a.village||a.county||a.state||`${la.toFixed(2)}, ${lo.toFixed(2)}`;
       $('loc').value=pl;CIUDADES[pl.toLowerCase()]=[la,lo];
-    }catch(e){const raw=`${la.toFixed(4)}, ${lo.toFixed(4)}`;$('loc').value=raw;CIUDADES[raw.toLowerCase()]=[la,lo];}
+    }catch(e){const raw=`${la.toFixed(2)}, ${lo.toFixed(2)}`;$('loc').value=raw;CIUDADES[raw.toLowerCase()]=[la,lo];}
     $('geo').disabled=false;run();
   },err=>{$('geo').disabled=false;setStatus(err.code===1?'Permiso de ubicación denegado.':'No se pudo obtener tu ubicación.',true);},
   {enableHighAccuracy:false,timeout:10000,maximumAge:300000});
@@ -1955,107 +1870,20 @@ function loadPrefs(){
 }
 $('zLock').addEventListener('change',savePrefs);
 
-/* ---------- MÓDULO ALERTA TEMPRANA ---------- */
-const mapE=L.map('mapE',{scrollWheelZoom:false}).setView([37.1,-3.6],9);
-baseLayer(()=>{osmDark().addTo(mapE);}).addTo(mapE);
-let epiM=null,usrM=null,epiLL=null,usrLL=null,wP=null,wS=null,connL=null,anim=null,eHome=null;
-['eMag','eDep','eDel','eSpd'].forEach(id=>{
-  const el=$(id),out=$(id+'V');
-  el.addEventListener('input',()=>{out.textContent=id==='eMag'?(+el.value).toFixed(1):id==='eDel'?(+el.value).toFixed(1):el.value;});
-});
-function setEpi(la,lo,lb){
-  epiLL=[la,lo];
-  if(epiM)mapE.removeLayer(epiM);
-  epiM=L.circleMarker(epiLL,{radius:7,color:'#e8542a',weight:2,fillColor:'#e8542a',fillOpacity:1}).addTo(mapE).bindTooltip(`Epicentro: ${lb}`);
-  linkE();
-}
-function setUsr(la,lo,lb){
-  usrLL=[la,lo];
-  if(usrM)mapE.removeLayer(usrM);
-  usrM=L.circleMarker(usrLL,{radius:7,color:'#6fb3c7',weight:2,fillColor:'#6fb3c7',fillOpacity:1}).addTo(mapE).bindTooltip(`Tú: ${lb}`);
-  linkE();
-}
-function linkE(){
-  if(connL)mapE.removeLayer(connL);
-  if(epiLL&&usrLL){
-    connL=L.polyline([epiLL,usrLL],{color:'#9a9d92',weight:1,dashArray:'3 5'}).addTo(mapE);
-    mapE.fitBounds(connL.getBounds(),{padding:[40,40]});
-    eHome={center:mapE.getCenter(),zoom:mapE.getZoom()};
-  }
-}
-$('eReset').addEventListener('click',()=>{ if(eHome)mapE.setView(eHome.center,eHome.zoom); });
-mapE.on('click',e=>{
-  if(e.originalEvent.shiftKey)setUsr(e.latlng.lat,e.latlng.lng,'Punto elegido');
-  else setEpi(e.latlng.lat,e.latlng.lng,'Punto elegido');
-});
-$('eEpiB').addEventListener('click',async()=>{
-  try{const g=await geocode($('eEpi').value.trim());setEpi(g.lat,g.lon,g.label);}catch(e){alert(e.message);}
-});
-$('eUsrB').addEventListener('click',async()=>{
-  try{const g=await geocode($('eUsr').value.trim());setUsr(g.lat,g.lon,g.label);}catch(e){alert(e.message);}
-});
-// Rellena el selector con sismos reales del catálogo cargado
-function fillEewSources(){
-  const s=$('eSrc');
-  const top=[...S.events].sort((a,b)=>b.mag-a.mag).slice(0,12);
-  s.innerHTML=`<option value="">— del catálogo —</option>`+
-    top.map((e,i)=>`<option value="${i}">M${e.mag.toFixed(1)} · ${e.place} · ${fmtRel(e.time)}</option>`).join('');
-  s.onchange=()=>{
-    const e=top[+s.value];
-    if(!e)return;
-    $('eMag').value=Math.min(8,Math.max(3,e.mag));$('eMagV').textContent=e.mag.toFixed(1);
-    const d=isFinite(e.depth)?Math.max(1,Math.min(100,e.depth)):8;
-    $('eDep').value=d;$('eDepV').textContent=d.toFixed(0);
-    setEpi(e.lat,e.lon,e.place);
-  };
-}
-function eLog(cls,t,m){
-  const l=$('eLog');
-  if(l.querySelector('span'))l.innerHTML='';
-  const d=document.createElement('div');
-  d.innerHTML=`<span style="color:var(--ink-dim);display:inline-block;min-width:56px">${t}</span><span class="${cls}">${m}</span>`;
-  l.appendChild(d);l.scrollTop=l.scrollHeight;
-}
-$('eRun').addEventListener('click',()=>{
-  if(!epiLL||!usrLL){alert('Coloca epicentro y tu ubicación.');return;}
-  if(anim)cancelAnimationFrame(anim);
-  if(wP)mapE.removeLayer(wP); if(wS)mapE.removeLayer(wS);
-  $('eLog').innerHTML='';
-  const mag=+$('eMag').value,dep=+$('eDep').value,del=+$('eDel').value,spd=+$('eSpd').value;
-  const epiD=hav(epiLL[0],epiLL[1],usrLL[0],usrLL[1]);
-  const hyp=Math.sqrt(epiD*epiD+dep*dep);
-  const tP=hyp/Vp,tS=hyp/Vs,warn=tS-del;
-  $('eD').textContent=`${epiD.toFixed(0)} km`;
-  $('eP').textContent=fmtSec(tP);
-  $('eS').textContent=fmtSec(tS);
-  const big=$('eBig');
-  if(warn>0){ big.textContent=fmtSec(warn);big.style.color=warn>15?'var(--safe)':'var(--amber)';
-    $('eBigL').textContent='de margen entre la alerta y la llegada de las ondas S.'; }
-  else{ big.textContent='Sin aviso útil';big.style.color='var(--alert)';
-    $('eBigL').textContent='Zona ciega: las ondas S llegan antes de que la red pueda avisar.'; }
-  wP=L.circle(epiLL,{radius:1,color:'#6fb3c7',weight:2,fillOpacity:.03,dashArray:'2 4'}).addTo(mapE);
-  wS=L.circle(epiLL,{radius:1,color:'#e8542a',weight:2,fillOpacity:.05}).addTo(mapE);
-  eLog('',' 0,0 s',`Terremoto M${mag.toFixed(1)} a ${dep} km de profundidad.`);
-  const t0=performance.now();let a=false,p=false,s=false;
-  const step=now=>{
-    const t=(now-t0)/1000*spd;
-    wP.setRadius(Math.min(t*Vp*1000,4e6));wS.setRadius(Math.min(t*Vs*1000,4e6));
-    if(!a&&t>=del){eLog('',fmtSec(del),`<b style="color:var(--amber)">ALERTA EMITIDA</b> — ${warn>0?`quedan ${fmtSec(warn)}`:'ya es tarde para tu ubicación'}.`);a=true;}
-    if(!p&&t>=tP){eLog('',fmtSec(tP),'<span style="color:var(--cyan)">Llegan ondas P</span>: temblor leve.');p=true;}
-    if(!s&&t>=tS){eLog('',fmtSec(tS),'<span style="color:var(--alert)"><b>Llegan ondas S</b></span>: sacudida fuerte.');s=true;}
-    if(t<tS+3)anim=requestAnimationFrame(step);
-  };
-  anim=requestAnimationFrame(step);
-});
-
-/* ---------- MÓDULO CORRELACIÓN ---------- */
+/* ---------- MÓDULO CONTRASTE HISTÓRICO ---------- */
 const REGIONS={
-  med:{n:'Mediterráneo',bb:{la0:32,la1:47,lo0:-10,lo1:40},c:{lat:39.5,lon:15}},
-  iber:{n:'Península Ibérica',bb:{la0:36,la1:44,lo0:-9.5,lo1:3.5},c:{lat:40,lon:-3.5}},
-  jap:{n:'Japón',bb:{la0:30,la1:46,lo0:129,lo1:146},c:{lat:37,lon:138}},
-  cal:{n:'California',bb:{la0:32,la1:42,lo0:-125,lo1:-114},c:{lat:37,lon:-120}}
+  med:{n:'Mediterráneo',bb:{la0:32,la1:47,lo0:-10,lo1:40}},
+  iber:{n:'Península Ibérica',bb:{la0:36,la1:44,lo0:-9.5,lo1:3.5}},
+  jap:{n:'Japón',bb:{la0:30,la1:46,lo0:129,lo1:146}},
+  cal:{n:'California',bb:{la0:32,la1:42,lo0:-125,lo1:-114}}
 };
 const NSIM=5000,EXC=1000;
+/* Distancia al borde del rectángulo (0 si el punto está dentro). Medir desde el
+   centro dejaba pasar como «lejanos» terremotos de la propia región: los dos de
+   Turquía de 2023 caen dentro del rectángulo mediterráneo a unos 1.900 km de su
+   centro, y sus réplicas se contaban como si fueran efecto de un sismo remoto. */
+const distReg=(la,lo,bb)=>hav(la,lo,Math.min(bb.la1,Math.max(bb.la0,la)),Math.min(bb.lo1,Math.max(bb.lo0,lo)));
+
 function cLog(m,c){const l=$('cLog');const d=document.createElement('div');if(c)d.className=c;d.textContent=m;l.appendChild(d);l.scrollTop=l.scrollHeight;}
 async function fetchUSGSChunked(p,label,bb){
   const out=[];let cur=new Date(p.start);const end=new Date(p.end);
@@ -2117,13 +1945,13 @@ $('cRun').addEventListener('click',async()=>{
   try{
     cLog(`Descargando sismos globales M≥${mm}…`);
     const all=await fetchUSGSChunked({start:start.toISOString(),end:end.toISOString(),minMag:mm},'global',null);
-    const trig=all.filter(e=>hav(e.lat,e.lon,reg.c.lat,reg.c.lon)>EXC);
-    cLog(`→ ${all.length} sismos; ${all.length-trig.length} descartados por estar a menos de ${EXC} km de ${reg.n}.`,'ok');
-    if(trig.length<8)throw new Error('Muy pocos disparadores para un contraste con potencia. Baja la magnitud o amplía el periodo.');
+    const trig=all.filter(e=>distReg(e.lat,e.lon,reg.bb)>EXC);
+    cLog(`→ ${all.length} sismos; ${all.length-trig.length} descartados por estar dentro de ${reg.n} o a menos de ${EXC} km.`,'ok');
+    if(trig.length<8)throw new Error('Muy pocos grandes terremotos lejanos para comparar. Baja la magnitud o amplía el periodo.');
     cLog(`Descargando catálogo de ${reg.n} M≥4…`);
     const rcv=await fetchUSGSChunked({start:start.toISOString(),end:end.toISOString(),minMag:'4.0'},reg.n,reg.bb);
     cLog(`→ ${rcv.length} sismos.`,'ok');
-    if(rcv.length<100)throw new Error('Catálogo receptor insuficiente.');
+    if(rcv.length<100)throw new Error('Hay muy pocos sismos registrados en la región para comparar.');
     const times=rcv.map(e=>e.t),t0=start.getTime(),t1=end.getTime()-winMs;
     const obs=countWin(times,trig.map(e=>e.t),winMs);
     cLog(`Simulando ${NSIM} conjuntos aleatorios…`);
@@ -2143,25 +1971,25 @@ $('cRun').addEventListener('click',async()=>{
     const pct=q=>sims[Math.floor(q*NSIM)];
     $('cOut').innerHTML=`
       <div class="panel"><div class="cards">
-        <div class="cell"><div class="k">Disparadores</div><div class="v">${trig.length}<small>M≥${mm} remotos</small></div></div>
+        <div class="cell"><div class="k">Grandes terremotos</div><div class="v">${trig.length}<small>M≥${mm}, lejanos</small></div></div>
         <div class="cell"><div class="k">Observado</div><div class="v">${obs}<small>sismos en ventana</small></div></div>
         <div class="cell"><div class="k">Esperado por azar</div><div class="v">${mean.toFixed(1)}<small>± ${sd.toFixed(1)}</small></div></div>
         <div class="cell"><div class="k">Diferencia</div><div class="v" style="color:${Math.abs(z)>2?'var(--alert)':'var(--ink)'}">${exc>=0?'+':''}${exc.toFixed(1)}%<small>z = ${z.toFixed(2)}</small></div></div>
         <div class="cell"><div class="k">p-valor</div><div class="v" style="color:${sig?'var(--alert)':'var(--safe)'}">${p2<.001?'<0,001':p2.toFixed(3)}<small>bilateral</small></div></div>
       </div></div>
-      <div class="panel"><div class="pad"><h2>Distribución nula</h2>
+      <div class="panel"><div class="pad"><h2>Lo registrado frente al azar</h2>
         <p class="cnote">Histograma: sismos que aparecen en ventanas colocadas al azar. Línea roja: lo observado tras los grandes terremotos remotos.</p>
-        <canvas id="qC"></canvas></div></div>
+        ${grafico('qC',descHist(sims,obs,mean,reg.n))}</div></div>
       <div class="panel"><div class="verdict ${sig?'bad':'good'}">
-        <h3>${sig?'Señal detectada':'Sin señal detectable'} (p = ${p2<.001?'<0,001':p2.toFixed(3)})</h3>
+        <h3>${sig?'Diferencia estadística':'Sin diferencia detectable'} (p = ${p2<.001?'<0,001':p2.toFixed(3)})</h3>
         ${sig
           ? `Se observa ${z>0?'un exceso':'un déficit'} significativo: ${obs} eventos frente a ${mean.toFixed(1)} esperables por azar.
-             <br><br><b>Antes de concluir:</b> un p&lt;0,05 con una sola configuración no basta. Si has ido cambiando parámetros
+             <br><br><b>Coincidir en el tiempo no es causar.</b> Además, un p&lt;0,05 con una sola configuración no basta. Si has ido cambiando parámetros
              hasta que salió significativo, eso es <i>p-hacking</i>: con 20 combinaciones, una da p&lt;0,05 por azar. Repite con
              otras ventanas y umbrales, y comprueba que el exceso no venga de una sola secuencia que coincidió temporalmente.`
           : `Los ${obs} sismos observados son compatibles con los ${mean.toFixed(1)} ± ${sd.toFixed(1)} que salen colocando las
              mismas ventanas al azar. La diferencia (${exc>=0?'+':''}${exc.toFixed(1)} %) está dentro del ruido.
-             <br><br>Estos datos <b>no respaldan</b> que la actividad remota altere la de ${reg.n}, en línea con la literatura.
+             <br><br>Estos datos <b>no respaldan</b> que los grandes terremotos lejanos cambien la actividad de ${reg.n}.
              Ojo: «no detectado» no es «demostrado que no existe» — un catálogo de M≥4 no ve los microsismos donde sí se
              documenta el disparo dinámico.`}
       </div></div>
@@ -2175,56 +2003,61 @@ $('cRun').addEventListener('click',async()=>{
         <div class="note"><b>Limitaciones.</b> Usa catálogo de magnitudes, no formas de onda: los estudios que sí detectan
         disparo dinámico ven microsismos de M1–M2 invisibles aquí. La región es un rectángulo, no un conjunto de fallas.
         Las ventanas aleatorias pueden caer dentro de series de réplicas locales, lo que ensancha la distribución nula
-        (test conservador) y el catálogo receptor no está declusterizado.</div>
+        (test conservador) y en el catálogo de la región no se han separado las réplicas.</div>
       </div>`;
     $('cOut').hidden=false;
     try{drawHist($('qC'),sims,obs);}catch(e){console.warn(e);}
     cLog('Análisis completado.','ok');
-  }catch(e){ cLog('Error: '+e.message,'er'); }
+  }catch(e){ cLog(e instanceof TypeError?'No hay conexión con el USGS. No se ha podido hacer el contraste.':'Error: '+e.message,'er'); }
   finally{ btn.disabled=false; }
 });
 
 
-/* ---------- Formulario, versión, fechas ---------- */
-const VERSION='1.2', VERDATE='2026-12-22';
+/* ---------- Contacto, privacidad, versión ---------- */
+const VERSION='1.2', VERDATE='2027-01-01';
 function paintVersion(){
   const d=new Date(VERDATE);
   $('verDate').textContent=t('actualizado el ','updated ')+
     d.toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'});
 }
-// El contexto técnico se rellena solo: convierte "no me funciona" en algo accionable.
-// No recoge nada personal, solo lo que el usuario ya tiene en pantalla.
-function fillCtx(){
-  const act=navBtns.find(b=>b.getAttribute('aria-selected')==='true');
-  const ctx=[`v${VERSION}`,`lang=${LANG}`,
-    `modulo=${act?act.id:'?'}`,
-    `zona=${$('loc').value}`,`radio=${$('rad').value}km`,
-    `periodo=${$('per').value}d`,`magmin=${$('mag').value}`,
-    `fuente=${S.source||'-'}`,`eventos=${S.events.length}`,
-    `nidos=${S.nests.filter(n=>n.members.length>=2).length}`,
-    `pantalla=${innerWidth}x${innerHeight}`].join(' · ');
-  $('ctctx').value=ctx;
-  $('hctx').textContent=t('Se adjuntará automáticamente: ','Automatically attached: ')+ctx;
-}
-$('ctform').addEventListener('submit',fillCtx);
-['loc','rad','per','mag'].forEach(id=>$(id).addEventListener('change',fillCtx));
-
-function applyFormLang(){
-  $('cttl').textContent=t('¿Has visto un error?','Spotted something wrong?');
-  $('cintro').innerHTML=t(
-    `Los métodos son estándar, pero la implementación es mía y puede fallar. Si algo no cuadra
-     —un cálculo, una traducción, un texto confuso— cuéntamelo. No busco validación: busco que
-     esté bien hecho.<br><br><b>Para saber qué hacer ante un terremoto, no me escribas a mí:</b>
-     consulta a tu servicio sismológico oficial o llama a emergencias.`,
-    `The methods are standard, but the implementation is mine and it can fail. If something doesn't
-     add up — a calculation, a translation, a confusing sentence — tell me. I'm not looking for
-     validation, I'm looking for this to be right.<br><br><b>For what to do during an earthquake,
-     don't write to me:</b> check your official seismological service or call emergency services.`);
-  $('lmail').textContent=t('Tu correo (opcional)','Your email (optional)');
-  $('ctmail').placeholder=t('para poder responderte','so I can reply');
-  $('lmsg').textContent=t('Qué has visto','What you saw');
-  $('ctsend').textContent=t('Enviar','Send');
-  paintVersion();fillCtx();
+// El español es el texto del propio HTML: se lee aunque falle el JavaScript
+const ES_={cttl:$('cttl').innerHTML,cintro:$('cintro').innerHTML,ctpre:$('ctpre').innerHTML,
+  privTit:$('privTit').innerHTML,privTxt:$('privTxt').innerHTML};
+const MAILTO='<a href="mailto:loquenadieteexplica.blog@gmail.com">loquenadieteexplica.blog@gmail.com</a>';
+const EN_={
+  cttl:'Spotted something wrong?',
+  cintro:`The methods are standard, but the implementation is mine and it can fail. If something doesn't
+    add up — a calculation, a translation, a confusing sentence — tell me. I'm not looking for
+    validation, I'm looking for this to be right.<br><br><b>For what to do during an earthquake,
+    don't write to me:</b> check your official seismological service or call emergency services.`,
+  ctpre:'Write to me at',
+  privTit:'Privacy: what data leaves your browser',
+  privTxt:`<p><b>Data controller:</b> Julián Urrea · ${MAILTO}. This page has no server of its own and no user accounts,
+    and uses no analytics, advertising or first-party cookies.</p>
+    <p><b>To show earthquakes, your browser connects directly to other services.</b> As with any web visit, all of them
+    receive your IP address and technical browser data. In addition:</p>
+    <ul>
+      <li><b>EMSC (SeismicPortal)</b> and <b>USGS</b>, earthquake catalogues: the coordinates of the centre of the area, the
+      radius, period and minimum magnitude. In Europe and the Mediterranean EMSC is queried first, and USGS if it fails; elsewhere, the other
+      way round. The historical test only sends USGS the chosen region and dates.</li>
+      <li><b>Nominatim (OpenStreetMap)</b>, place search: the name you type, unless it is in the list of cities included in
+      the page. If you press "Use my location" and allow it, it receives your coordinates rounded to two decimals (about
+      1 km), which are then also used to query earthquakes.</li>
+      <li><b>Esri</b>, background map: which map tiles are loaded, which reveals the area you are viewing. If it fails,
+      the <b>OpenStreetMap</b> map is used and receives the same.</li>
+      <li><b>Google Fonts</b>, typefaces, <b>Cloudflare (cdnjs)</b>, map library, and <b>GitHub Pages</b>, hosting: they do
+      not receive the area you search for.</li>
+    </ul>
+    <p>Some of these services may be outside the European Economic Area and apply their own privacy policies.</p>
+    <p><b>On your device</b>, the last area, the filters and the language are stored so they can be remembered next time.
+    You can delete them from the site data in your browser.</p>
+    <p><b>If you write to me</b>, I use your email only to reply and fix errors, based on legitimate interest, and keep it for a maximum of
+    90 days from the last reply. You can request access, rectification, erasure, restriction or portability of your data, or object to its use, at that same
+    address, and complain to the <a href="https://www.aepd.es" target="_blank" rel="noopener">AEPD</a>, the Spanish data protection authority.</p>`
+};
+function applyContactLang(){
+  Object.keys(ES_).forEach(k=>{$(k).innerHTML=t(ES_[k],EN_[k]);});
+  paintVersion();
 }
 
 /* ---------- Arranque ---------- */
