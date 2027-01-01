@@ -26,7 +26,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Suite Sísmica · Mapa, nidos y estadística de sismos registrados</title>
+<title>Suite Sísmica · Sismos registrados por zona</title>
+<meta name="description" content="Busca un municipio y consulta los sismos registrados en la zona. Puedes verlos en el mapa y comparar distintos periodos.">
+<link rel="canonical" href="https://bionicablog.github.io/sismos/">
+<meta property="og:title" content="Suite Sísmica · Sismos registrados por zona">
+<meta property="og:description" content="Busca un municipio y consulta los sismos registrados en la zona. Puedes verlos en el mapa y comparar distintos periodos.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bionicablog.github.io/sismos/">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -232,35 +240,35 @@
 <header>
   <div class="brand">
     <h1>Suite Sísmica</h1>
-    <span class="tag">datos en vivo · EMSC / USGS</span>
+    <span class="tag" data-en="data from EMSC and USGS">datos de EMSC y USGS</span>
     <div class="langsel">
       <button id="lang-es" aria-pressed="true" title="Español">ES</button>
       <button id="lang-en" aria-pressed="false" title="English">EN</button>
     </div>
   </div>
   <div id="langNote" class="warnbox" style="margin:0 0 12px;border-left-color:var(--cyan)" hidden>
-    <b style="color:var(--cyan)">Partial translation.</b> The overview and safety sections are in English.
-    The technical modules — nests, statistics, historical test — are still in Spanish. They're the parts only a
-    handful of people read, and I'd rather translate them well than fast.
-    <br>This English version is written by the author, who is not a native speaker.
-    If something reads wrong — especially in the safety section — please tell me.
+    <b style="color:var(--cyan)">Part of this page is still in Spanish.</b> The controls, "What happened" and "Map and list"
+    are in English. The results in "Groups", "Pace and size" and the comparison with distant earthquakes are not translated yet.
+    <br>English is not my first language. If something reads wrong, especially the safety advice, please tell me.
+
   </div>
   <nav class="nav" role="tablist">
-    <button role="tab" id="n-sum" aria-controls="m-sum" aria-selected="true"><span data-i18n="nav.sum">Resumen</span><span class="ns" data-i18n="nav.sum.s">qué pasa y qué hacer</span></button>
-    <button role="tab" id="n-map" aria-controls="m-map" aria-selected="false"><span data-i18n="nav.map">Mapa</span><span class="ns" data-i18n="nav.map.s">catálogo en vivo</span></button>
-    <button role="tab" id="n-nest" aria-controls="m-nest" aria-selected="false"><span data-i18n="nav.nest">Nidos</span><span class="ns" data-i18n="nav.nest.s">focos y su ritmo</span></button>
-    <button role="tab" id="n-fc" aria-controls="m-fc" aria-selected="false"><span data-i18n="nav.fc">Estadística</span><span class="ns" data-i18n="nav.fc.s">ritmo y magnitudes</span></button>
+    <button role="tab" id="n-sum" aria-controls="m-sum" aria-selected="true"><span data-i18n="nav.sum">Qué ha pasado</span><span class="ns" data-i18n="nav.sum.s">lo registrado y qué hacer</span></button>
+    <button role="tab" id="n-map" aria-controls="m-map" aria-selected="false"><span data-i18n="nav.map">Mapa y lista</span><span class="ns" data-i18n="nav.map.s">dónde y cuándo</span></button>
+    <button role="tab" id="n-nest" aria-controls="m-nest" aria-selected="false"><span data-i18n="nav.nest">Grupos</span><span class="ns" data-i18n="nav.nest.s">sismos cercanos entre sí</span></button>
+    <button role="tab" id="n-fc" aria-controls="m-fc" aria-selected="false"><span data-i18n="nav.fc">Ritmo y tamaño</span><span class="ns" data-i18n="nav.fc.s">cuántos al día y de qué magnitud</span></button>
   </nav>
 </header>
 
 <main>
 
-  <!-- Controles compartidos por Mapa / Nidos / Estadística -->
+  <!-- Controles compartidos por todos los módulos menos la comparación histórica -->
   <div class="panel" id="sharedCtrl">
     <div class="pad">
+      <p class="intro" data-en="<b>Has there been an earthquake nearby?</b> Pick a place and see which earthquakes were recorded, where the data comes from and what period you are looking at."><b>¿Ha habido algún terremoto cerca?</b> Busca un municipio y mira qué sismos se han registrado, de dónde salen los datos y qué periodo estás viendo.</p>
       <div class="ctrl">
         <div>
-          <label for="loc">Zona</label>
+          <label for="loc" data-en="Place">Municipio o ciudad</label>
           <div style="display:flex;gap:5px;">
             <input list="ciu" id="loc" type="text" value="Granada" placeholder="Cualquier ciudad" style="flex:1;min-width:0;">
             <button id="geo" class="btn-s" title="Usar mi ubicación" aria-label="Usar mi ubicación">◎</button>
@@ -268,22 +276,22 @@
           <datalist id="ciu"></datalist>
         </div>
         <div>
-          <label for="rad">Radio</label>
+          <label for="rad" data-en="Radius">Radio</label>
           <select id="rad"><option value="25">25 km</option><option value="50" selected>50 km</option><option value="100">100 km</option><option value="200">200 km</option></select>
         </div>
         <div>
-          <label for="per">Periodo</label>
-          <select id="per"><option value="7">7 días</option><option value="14" selected>14 días</option><option value="30">30 días</option><option value="90">90 días</option><option value="365">1 año</option></select>
+          <label for="per" data-en="Period">Periodo</label>
+          <select id="per"><option value="7" data-en="7 days">7 días</option><option value="14" selected data-en="14 days">14 días</option><option value="30" data-en="30 days">30 días</option><option value="90" data-en="90 days">90 días</option><option value="365" data-en="1 year">1 año</option></select>
         </div>
         <div>
-          <label for="mag">Magnitud mín.</label>
-          <select id="mag"><option value="0" selected>Cualquiera</option><option value="2">≥ 2</option><option value="3">≥ 3</option><option value="4">≥ 4</option></select>
+          <label for="mag" data-en="Min. magnitude">Magnitud mín.</label>
+          <select id="mag"><option value="0" selected data-en="Any">Cualquiera</option><option value="2">≥ 2</option><option value="3">≥ 3</option><option value="4">≥ 4</option></select>
         </div>
-        <div><button id="run" class="btn">Consultar</button></div>
+        <div><button id="run" class="btn" data-en="Search">Consultar</button></div>
       </div>
     </div>
     <div class="bar">
-      <button id="live" class="live" aria-pressed="false"><span class="bulb" aria-hidden="true"></span>En directo</button>
+      <button id="live" class="live" aria-pressed="false"><span class="bulb" aria-hidden="true"></span><span data-en="Live">En directo</span></button>
       <span id="upd"></span>
     </div>
   </div>
@@ -303,9 +311,9 @@
       <div class="panel">
         <div id="map"></div>
         <div class="maptools">
-          <button id="zReset" class="btn-s">Restablecer vista</button>
+          <button id="zReset" class="btn-s" data-en="Reset view">Restablecer vista</button>
           <label style="display:inline-flex;align-items:center;gap:6px;margin:0;text-transform:none;font-family:var(--fm);font-size:11px;letter-spacing:0;color:var(--ink-dim);cursor:pointer">
-            <input type="checkbox" id="zLock" checked style="width:auto;accent-color:var(--amber)"> Mantener zoom al seleccionar
+            <input type="checkbox" id="zLock" checked style="width:auto;accent-color:var(--amber)"> <span data-en="Keep zoom when selecting">Mantener zoom al seleccionar</span>
           </label>
           <span class="sp" id="zInfo" style="margin-left:4px"></span>
         </div>
@@ -313,24 +321,24 @@
       </div>
       <div class="panel">
         <div class="lhead">
-          <h2>Registro</h2>
+          <h2 data-en="Recorded earthquakes">Sismos registrados</h2>
           <div style="display:flex;gap:7px;align-items:center">
             <span id="count" style="font-size:11px;color:var(--ink-dim)"></span>
-            <select id="orden" title="Ordenar">
-              <option value="time">Recientes</option>
-              <option value="mag">Magnitud</option>
-              <option value="dist">Cercanía</option>
+            <select id="orden" title="Ordenar" data-en-title="Sort by">
+              <option value="time" data-en="Most recent">Recientes</option>
+              <option value="mag" data-en="Magnitude">Magnitud</option>
+              <option value="dist" data-en="Closest">Cercanía</option>
             </select>
-            <select id="verMag" title="Mostrar solo a partir de">
-              <option value="0" selected>Ver: todos</option>
-              <option value="2">Ver: M ≥ 2</option>
-              <option value="2.5">Ver: M ≥ 2,5</option>
-              <option value="3">Ver: M ≥ 3</option>
-              <option value="4">Ver: M ≥ 4</option>
+            <select id="verMag" title="Mostrar solo a partir de" data-en-title="Show only from">
+              <option value="0" selected data-en="Show: all">Ver: todos</option>
+              <option value="2" data-en="Show: M ≥ 2">Ver: M ≥ 2</option>
+              <option value="2.5" data-en="Show: M ≥ 2.5">Ver: M ≥ 2,5</option>
+              <option value="3" data-en="Show: M ≥ 3">Ver: M ≥ 3</option>
+              <option value="4" data-en="Show: M ≥ 4">Ver: M ≥ 4</option>
             </select>
           </div>
         </div>
-        <div id="list"><div class="empty">Sin datos todavía.</div></div>
+        <div id="list"><div class="empty" data-en="No data yet.">Sin datos todavía.</div></div>
       </div>
     </div>
   </section>
@@ -338,26 +346,27 @@
   <!-- ============ MÓDULO: NIDOS ============ -->
   <section class="mod" id="m-nest" role="tabpanel" aria-labelledby="n-nest" lang="es" hidden>
     <div class="panel pad">
+      <p class="intro" data-en="<b>Which earthquakes happened close together?</b> This puts nearby ones in the same group and shows each group separately. The radius is up to you, and changing it changes the groups."><b>¿Qué sismos han ocurrido cerca unos de otros?</b> Aquí se juntan los más próximos y se muestra cada grupo por separado. El radio lo eliges tú, y al cambiarlo cambian los grupos.</p>
       <div class="ctrl">
         <div>
-          <label for="nmode">Radio del nido</label>
-          <select id="nmode"><option value="fixed" selected>Fijo</option><option value="scaled">Escalado con magnitud</option></select>
+          <label for="nmode" data-en="Group radius">Radio del grupo</label>
+          <select id="nmode"><option value="fixed" selected data-en="Fixed">Fijo</option><option value="scaled" data-en="Grows with magnitude">Crece con la magnitud</option></select>
         </div>
         <div id="nrWrap">
-          <label for="nestR">Radio fijo</label>
+          <label for="nestR" data-en="Fixed radius">Radio fijo</label>
           <select id="nestR">
             <option value="1">1 km</option><option value="2">2 km</option>
             <option value="3" selected>3 km</option><option value="5">5 km</option>
             <option value="10">10 km</option><option value="20">20 km</option>
           </select>
-          <div class="hint">Focos a menos de 2× este radio se fusionan.</div>
+          <div class="hint" data-en="Groups closer than twice this radius are merged.">Los grupos a menos del doble de este radio se juntan.</div>
         </div>
       </div>
     </div>
-    <div class="only-es-note flag" style="margin-bottom:14px" lang="en" hidden>This section is only available in Spanish for now.</div>
+    <div class="only-es-note flag" style="margin-bottom:14px" lang="en" hidden>The results below are only in Spanish for now.</div>
     <div class="tabs2" role="tablist">
-      <button role="tab" id="s-list" aria-controls="sp-list" aria-selected="true">Focos<span class="ns">estado y ritmo</span></button>
-      <button role="tab" id="s-geo" aria-controls="sp-geo" aria-selected="false">Geometría<span class="ns">migración del nido</span></button>
+      <button role="tab" id="s-list" aria-controls="sp-list" aria-selected="true"><span data-en="List">Lista</span><span class="ns" data-en="how many and how often">cuántos y a qué ritmo</span></button>
+      <button role="tab" id="s-geo" aria-controls="sp-geo" aria-selected="false"><span data-en="Detail">Detalle</span><span class="ns" data-en="where and how deep">dónde y a qué profundidad</span></button>
     </div>
     <div class="sub" id="sp-list" role="tabpanel"><div id="nestBody"></div></div>
     <div class="sub" id="sp-geo" role="tabpanel" hidden><div id="migBody"></div></div>
@@ -366,75 +375,76 @@
   <!-- ============ MÓDULO: ESTADÍSTICA ============ -->
   <section class="mod" id="m-fc" role="tabpanel" aria-labelledby="n-fc" lang="es" hidden>
     <div class="panel pad">
-      <p class="intro" style="margin:0"><b>Describe lo ya registrado; no predice terremotos.</b> Resume cómo se han repartido en el tiempo y por magnitud los sismos del catálogo que has consultado. No calcula cuántos habrá, cuándo ni de qué tamaño.</p>
+      <p class="intro" style="margin:0" data-en="<b>How often have they happened, and how large were they?</b> This counts the earthquakes already recorded in the area and period you chose. It does not work out how many will come, or when."><b>¿Cada cuánto han ocurrido y de qué tamaño han sido?</b> Aquí se cuentan los sismos ya registrados en la zona y el periodo que has elegido. No calcula cuántos habrá ni cuándo.</p>
     </div>
-    <div class="only-es-note flag" style="margin-bottom:14px" lang="en" hidden>This section is only available in Spanish for now.</div>
+    <div class="only-es-note flag" style="margin-bottom:14px" lang="en" hidden>The results below are only in Spanish for now.</div>
     <div class="tabs2" role="tablist">
-      <button role="tab" id="s-om" aria-controls="sp-om" aria-selected="true">Ritmo<span class="ns">tras el sismo mayor</span></button>
-      <button role="tab" id="s-gr" aria-controls="sp-gr" aria-selected="false">Magnitudes<span class="ns">cuántos de cada tamaño</span></button>
+      <button role="tab" id="s-om" aria-controls="sp-om" aria-selected="true"><span data-en="Pace">Ritmo</span><span class="ns" data-en="after the largest one">tras el sismo mayor</span></button>
+      <button role="tab" id="s-gr" aria-controls="sp-gr" aria-selected="false"><span data-en="Magnitudes">Magnitudes</span><span class="ns" data-en="how many of each size">cuántos de cada tamaño</span></button>
     </div>
     <div class="sub" id="sp-om" role="tabpanel"><div id="omBody"></div></div>
     <div class="sub" id="sp-gr" role="tabpanel" hidden><div id="grBody"></div></div>
   </section>
 
-  <!-- ============ MÓDULO: CONTRASTE HISTÓRICO ============ -->
-  <section class="mod" id="m-cor" role="tabpanel" aria-label="Contraste histórico" lang="es" hidden>
-    <div class="only-es-note flag" style="margin-bottom:14px" lang="en" hidden>This section is only available in Spanish for now.</div>
+  <!-- ============ MÓDULO: COMPARACIÓN CON GRANDES TERREMOTOS LEJANOS ============ -->
+  <section class="mod" id="m-cor" role="tabpanel" aria-label="Comparación con grandes terremotos lejanos" lang="es" hidden>
+    <div class="only-es-note flag" style="margin-bottom:14px" lang="en" hidden>The results below are only in Spanish for now.</div>
     <div class="panel pad">
-      <p class="intro"><b>Contraste histórico: ¿se han registrado más sismos en una región justo después de grandes terremotos lejanos?</b> Descarga del USGS terremotos ya ocurridos, cuenta los de la región en las horas o días siguientes y compara ese número con ventanas de tiempo elegidas al azar. Mide coincidencia en el tiempo: no demuestra que un terremoto cause otro ni sirve para anticipar ninguno.</p>
+      <p class="intro" data-en="<b>After a large distant earthquake, were more recorded here?</b> This downloads past earthquakes from USGS, counts those in the region over the following hours or days, and compares that number with randomly chosen dates. Happening at the same time does not prove that one caused the other."><b>Tras un gran terremoto lejano, ¿se han registrado más aquí?</b> Se descargan del USGS terremotos ya ocurridos, se cuentan los de la región en las horas o días siguientes y se compara ese número con fechas elegidas al azar. Que coincidan en el tiempo no demuestra que uno cause el otro.</p>
       <div class="ctrl">
-        <div><label for="cMag">Gran terremoto</label><select id="cMag"><option value="7.0">M ≥ 7.0</option><option value="7.5" selected>M ≥ 7.5</option><option value="8.0">M ≥ 8.0</option></select></div>
-        <div><label for="cWin">Ventana</label><select id="cWin"><option value="0.04167">1 hora</option><option value="1" selected>24 horas</option><option value="3">3 días</option><option value="7">7 días</option></select></div>
-        <div><label for="cReg">Región</label><select id="cReg">
-          <option value="med" selected>Mediterráneo</option>
-          <option value="iber">Península Ibérica</option>
-          <option value="jap">Japón</option>
+        <div><label for="cMag" data-en="Large earthquake">Gran terremoto</label><select id="cMag"><option value="7.0">M ≥ 7.0</option><option value="7.5" selected>M ≥ 7.5</option><option value="8.0">M ≥ 8.0</option></select></div>
+        <div><label for="cWin" data-en="Time after">Tiempo después</label><select id="cWin"><option value="0.04167" data-en="1 hour">1 hora</option><option value="1" selected data-en="24 hours">24 horas</option><option value="3" data-en="3 days">3 días</option><option value="7" data-en="7 days">7 días</option></select></div>
+        <div><label for="cReg" data-en="Region">Región</label><select id="cReg">
+          <option value="med" selected data-en="Mediterranean">Mediterráneo</option>
+          <option value="iber" data-en="Iberian Peninsula">Península Ibérica</option>
+          <option value="jap" data-en="Japan">Japón</option>
           <option value="cal">California</option>
         </select></div>
-        <div><label for="cYrs">Periodo</label><select id="cYrs"><option value="10">10 años</option><option value="20" selected>20 años</option><option value="26">Desde 2000</option></select></div>
-        <div><button id="cRun" class="btn">Ejecutar</button></div>
+        <div><label for="cYrs" data-en="Period">Periodo</label><select id="cYrs"><option value="10" data-en="10 years">10 años</option><option value="20" selected data-en="20 years">20 años</option><option value="26" data-en="26 years">26 años</option></select></div>
+        <div><button id="cRun" class="btn" data-en="Compare">Comparar</button></div>
       </div>
     </div>
-    <div class="panel"><div class="log" id="cLog">Pulsa «Ejecutar». La descarga tarda entre 20 y 60 segundos.</div></div>
+    <div class="panel"><div class="log" id="cLog"><div data-en="Press &quot;Compare&quot;. The download can take up to a minute.">Pulsa «Comparar». La descarga puede tardar hasta un minuto.</div></div></div>
     <div id="cOut" hidden></div>
   </section>
 
 
   <div class="panel" id="contacto">
     <div class="pad">
-      <h2 id="cttl">¿Has visto un error?</h2>
-      <p class="intro" id="cintro">Los métodos son estándar, pero la implementación es mía y puede fallar.
-      Si algo no cuadra —un cálculo, una traducción, un texto confuso— cuéntamelo. No busco validación:
-      busco que esté bien hecho.<br><br>
-      <b>Para saber qué hacer ante un terremoto, no me escribas a mí:</b> consulta a tu servicio
-      sismológico oficial o llama a emergencias.</p>
-      <p class="intro" style="margin-bottom:0"><span id="ctpre">Escríbeme a</span>
+      <h2 id="cttl">Quién hace esta web</h2>
+      <p class="intro" id="cintro">Soy Julián Urrea. Mi formación es en ortopedia técnica y este es un proyecto personal
+      de desarrollo y divulgación. Los métodos de cálculo son conocidos; la programación es mía y puede tener fallos.<br><br>
+      <b>Para información sísmica oficial y avisos</b>, consulta el
+      <a href="https://www.ign.es/web/ign/portal/sis-catalogo-terremotos" target="_blank" rel="noopener">IGN</a> y
+      <a href="https://www.proteccioncivil.es/" target="_blank" rel="noopener">Protección Civil</a>. En una emergencia en España, llama al 112.</p>
+      <p class="intro" style="margin-bottom:0"><span id="ctpre">¿Has visto un error? Escríbeme a</span>
       <a id="ctcorreo" href="mailto:loquenadieteexplica.blog@gmail.com?subject=Suite%20S%C3%ADsmica%20v1.2">loquenadieteexplica.blog@gmail.com</a>.</p>
     </div>
   </div>
 
   <details class="panel" id="privacidad">
-    <summary id="privTit">Privacidad: qué datos salen de tu navegador</summary>
+    <summary id="privTit">Privacidad: qué recibe cada servicio</summary>
     <div class="note" id="privTxt">
       <p><b>Responsable:</b> Julián Urrea · <a href="mailto:loquenadieteexplica.blog@gmail.com">loquenadieteexplica.blog@gmail.com</a>.
       Esta página no tiene servidor propio ni registro de usuarios, y no usa analítica, publicidad ni cookies propias.</p>
-      <p><b>Para mostrar los sismos, tu navegador se conecta directamente con otros servicios.</b> Como en cualquier visita
-      web, todos reciben tu dirección IP y datos técnicos del navegador. Además:</p>
+      <p><b>Tu navegador pide los datos directamente a otros servicios.</b> Todos reciben tu dirección IP y los datos
+      técnicos habituales de una visita. Al abrir la página ya se consulta Granada o la última zona que miraste. Esto es lo que recibe cada uno:</p>
       <ul>
-        <li><b>EMSC (SeismicPortal)</b> y <b>USGS</b>, catálogos de terremotos: las coordenadas del centro de la zona, el
-        radio, el periodo y la magnitud mínima. En Europa y el Mediterráneo se consulta primero EMSC, y USGS si falla; en el resto, al
-        revés. El contraste histórico solo envía a USGS la región y las fechas elegidas.</li>
-        <li><b>Nominatim (OpenStreetMap)</b>, buscador de lugares: el nombre que escribes, salvo que esté en la lista de
-        ciudades incluida en la página. Si pulsas «Usar mi ubicación» y das permiso, recibe tus coordenadas redondeadas a
-        dos decimales (en torno a 1 km), que después se usan también para consultar los sismos.</li>
-        <li><b>Esri</b>, mapa de fondo: qué cuadros del mapa se cargan, lo que indica la zona que estás viendo. Si falla,
-        se usa el mapa de <b>OpenStreetMap</b>, que recibe lo mismo.</li>
-        <li><b>Google Fonts</b>, tipografías, <b>Cloudflare (cdnjs)</b>, librería del mapa, y <b>GitHub Pages</b>,
-        alojamiento: no reciben la zona buscada.</li>
+        <li><b>EMSC (SeismicPortal) y USGS</b>, catálogos de sismos: las coordenadas del centro de la zona, el radio, las fechas y
+        la magnitud mínima. En Europa y el Mediterráneo se pregunta primero a EMSC; en el resto, a USGS. Si uno falla, se prueba
+        el otro. En la comparación con grandes terremotos lejanos, USGS recibe la región, las fechas y la magnitud.</li>
+        <li><b>OpenStreetMap</b>, mapa de fondo: qué partes del mapa se cargan, también al moverlo o ampliarlo. Eso indica la zona que estás viendo.</li>
+        <li><b>Nominatim (OpenStreetMap)</b>, buscador de lugares: el nombre que escribes, si no está en la lista de la página.
+        Si pulsas «Usar mi ubicación» y das permiso, recibe tus coordenadas redondeadas a dos decimales, en torno a 1 km.</li>
+        <li><b>Google Fonts</b>, tipos de letra, <b>Cloudflare (cdnjs)</b>, librería del mapa, y <b>GitHub Pages</b>, alojamiento:
+        no reciben la zona buscada.</li>
       </ul>
+      <p><b>«En directo» está desactivado al abrir la página.</b> Si lo activas, la consulta de sismos se repite cada 45 segundos, con la
+      misma zona y los mismos filtros. Se detiene al desactivarlo y se pausa mientras la pestaña está oculta.</p>
+      <p><b>En tu navegador se guardan</b> la última zona, el radio, el periodo, la magnitud, las opciones de la lista, del mapa y de los grupos, y el
+      idioma si lo cambias. Sirven para recordarlos en la próxima visita y no se envían a ningún servidor mío. Puedes borrarlos desde los datos del
+      sitio. El navegador también puede guardar copias temporales del mapa y de otros archivos, como en cualquier web.</p>
       <p>Algunos de estos servicios pueden estar fuera del Espacio Económico Europeo y aplican sus propias políticas de privacidad.</p>
-      <p><b>En tu dispositivo</b> se guardan la última zona, los filtros y el idioma, para recordarlos en la próxima visita.
-      Puedes borrarlos desde los datos del sitio en tu navegador.</p>
       <p><b>Si me escribes</b>, uso tu correo solo para responderte y corregir errores, por interés legítimo, y lo conservo un máximo de
       90 días desde la última respuesta. Puedes pedir el acceso, la rectificación, la supresión, la limitación o la portabilidad
       de tus datos, u oponerte a su uso, en esa misma dirección, y reclamar ante la
@@ -450,25 +460,24 @@
   <div class="row">
     <button role="tab" data-go="n-sum" aria-selected="true" aria-controls="m-sum">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h3l2-6 3 12 3-9 2 3h3"/><circle cx="20" cy="7" r="2.6"/><path d="M20 4.4v.6"/></svg>
-      <span data-i18n="nav.sum">Resumen</span></button>
+      <span data-i18n="nav.sum">Qué ha pasado</span></button>
     <button role="tab" data-go="n-map" aria-selected="false" aria-controls="m-map">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18M8 3v18M16 3v18" opacity=".35"/><path d="M12 21s5-5.4 5-9a5 5 0 0 0-10 0c0 3.6 5 9 5 9z"/><circle cx="12" cy="12" r="1.7"/></svg>
-      <span data-i18n="nav.map">Mapa</span></button>
+      <span data-i18n="nav.map">Mapa y lista</span></button>
     <button role="tab" data-go="n-nest" aria-selected="false" aria-controls="m-nest">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="10" r="5.5"/><circle cx="9.5" cy="10" r="2.4"/><circle cx="17.5" cy="16.5" r="3.4"/><circle cx="17.5" cy="16.5" r="1.2"/></svg>
-      <span data-i18n="nav.nest">Nidos</span></button>
+      <span data-i18n="nav.nest">Grupos</span></button>
     <button role="tab" data-go="n-fc" aria-selected="false" aria-controls="m-fc">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V4M3 20h18"/><path d="M5 7c3.5 0 3.5 10 7 10s3.5-4 8-4" opacity=".4"/><path d="M5 6.5c4 0 4.5 11 7.5 11 2.6 0 3.5-3 6.5-3.4"/></svg>
-      <span data-i18n="nav.fc">Estadística</span></button>
+      <span data-i18n="nav.fc">Ritmo y tamaño</span></button>
   </div>
 </nav>
 
 <footer>
-  <p style="margin:0 0 10px;color:var(--ink-dim)"><b style="color:var(--paper)">Suite Sísmica v1.2</b> · <span id="verDate"></span> · <a href="https://github.com/bionicablog/sismos" target="_blank" rel="noopener">código en GitHub</a> · código con licencia MIT</p>
-  <p style="margin:0 0 10px"><button id="openCor" class="btn-s" style="font-size:12px">Herramienta avanzada: contraste histórico →</button></p>
-  Fuentes en cascada según región: <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener">EMSC/SeismicPortal</a> dentro de Europa y el Mediterráneo (mayor densidad de microsismos, detección rápida por <i>flashsourcing</i>), <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a> en el resto del planeta, con sus feeds precalculados —que se regeneran cada ~60 s— cuando el periodo lo permite.
-  Métodos: Omori-Utsu por ajuste log-log; <i>b-value</i> por máxima verosimilitud (Aki 1965) con incertidumbre de Shi &amp; Bolt; magnitud de completitud por curvatura máxima; separación de réplicas de Gardner-Knopoff (1974).
-  Geocodificación mundial vía OpenStreetMap/Nominatim. Todos son modelos simplificados sobre catálogos automáticos incompletos: las cifras llevan incertidumbre grande y no sustituyen a los productos oficiales del <a href="https://www.ign.es/web/ign/portal/sis-catalogo-terremotos" target="_blank" rel="noopener">IGN</a> ni a las indicaciones de Protección Civil.
+  <p style="margin:0 0 10px;color:var(--ink-dim)"><b style="color:var(--paper)">Suite Sísmica v1.2</b> · <span id="verDate"></span> · <a href="https://github.com/bionicablog/sismos" target="_blank" rel="noopener" data-en="code on GitHub">código en GitHub</a> · <span data-en="MIT licence">licencia MIT</span></p>
+  <p style="margin:0 0 10px"><button id="openCor" class="btn-s" style="font-size:12px" data-en="Compare with large distant earthquakes →">Comparar con grandes terremotos lejanos →</button></p>
+  <p style="margin:0 0 10px" data-en='The data comes from <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener">EMSC</a> in Europe and the Mediterranean and from <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a> elsewhere. These are automatic catalogues: some earthquakes may be missing and figures may change after review.'>Los datos salen de <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener">EMSC</a> en Europa y el Mediterráneo, y de <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a> en el resto. Son catálogos automáticos: pueden faltar sismos y las cifras pueden cambiar al revisarse.</p>
+  <p style="margin:0" data-en="Methods: Omori-Utsu, Gutenberg-Richter (Aki 1965; Shi &amp;amp; Bolt) and Gardner-Knopoff (1974). This is not an official service.">Métodos: Omori-Utsu, Gutenberg-Richter (Aki 1965; Shi &amp; Bolt) y Gardner-Knopoff (1974). Esta web no es un servicio oficial.</p>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -482,32 +491,38 @@ if(!window.L){
 /* ==================================================================
    NÚCLEO COMPARTIDO
    ================================================================== */
-const CIUDADES={
-  "granada":[37.1773,-3.5986,'es'],"alhendín":[37.0930,-3.6390,'es'],"gójar":[37.1078,-3.6208,'es'],
-  "churriana de la vega":[37.1428,-3.6469,'es'],"armilla":[37.1447,-3.6206,'es'],"ogíjares":[37.1319,-3.6089,'es'],
-  "santa fe":[37.1875,-3.7167,'es'],"atarfe":[37.2222,-3.6889,'es'],"almería":[36.8381,-2.4597,'es'],
-  "adra":[36.7495,-3.0219,'es'],"lorca":[37.6706,-1.7016,'es'],"murcia":[37.9922,-1.1307,'es'],
-  "málaga":[36.7213,-4.4213,'es'],"madrid":[40.4168,-3.7038,'es'],"barcelona":[41.3874,2.1686,'es'],
-  "pamplona":[42.8125,-1.6458,'es'],"las palmas de gran canaria":[28.1235,-15.4363,'es'],
-  "santa cruz de tenerife":[28.4636,-16.2518,'es'],"roma":[41.9028,12.4964,'it'],
-  "nápoles":[40.8518,14.2681,'it'],"catania":[37.5079,15.0830,'it'],"l'aquila":[42.3498,13.3995,'it'],
-  "lisboa":[38.7223,-9.1393,'pt'],"atenas":[37.9838,23.7275,'gr'],"estambul":[41.0082,28.9784,'tr'],
-  "reikiavik":[64.1466,-21.9426,'is'],"tokio":[35.6895,139.6917,'jp'],"osaka":[34.6937,135.5023,'jp'],
-  "los ángeles":[34.0522,-118.2437,'us'],"san francisco":[37.7749,-122.4194,'us'],
-  "ciudad de méxico":[19.4326,-99.1332,'mx'],"lima":[-12.0464,-77.0428,'pe'],
-  "santiago de chile":[-33.4489,-70.6693,'cl'],"bogotá":[4.7110,-74.0721,'co'],
-  "wellington":[-41.2866,174.7756,'nz'],"katmandú":[27.7172,85.3240,'np']
-};
-(()=>{const d=document.getElementById('ciu');
-  Object.keys(CIUDADES).forEach(n=>{const o=document.createElement('option');o.value=n.replace(/\b\w/g,c=>c.toUpperCase());d.appendChild(o);});})();
+// Lugares incluidos: [nombre, nombre en inglés si cambia, lat, lon, país]
+const LUGARES=[
+  ['Granada',,37.1773,-3.5986,'es'],['Alhendín',,37.0930,-3.6390,'es'],['Armilla',,37.1447,-3.6206,'es'],
+  ['Atarfe',,37.2222,-3.6889,'es'],['Churriana de la Vega',,37.1428,-3.6469,'es'],['Gójar',,37.1078,-3.6208,'es'],
+  ['Ogíjares',,37.1319,-3.6089,'es'],['Santa Fe',,37.1875,-3.7167,'es'],['Adra',,36.7495,-3.0219,'es'],
+  ['Almería',,36.8381,-2.4597,'es'],['Barcelona',,41.3874,2.1686,'es'],['Las Palmas de Gran Canaria',,28.1235,-15.4363,'es'],
+  ['Lorca',,37.6706,-1.7016,'es'],['Madrid',,40.4168,-3.7038,'es'],['Málaga',,36.7213,-4.4213,'es'],
+  ['Murcia',,37.9922,-1.1307,'es'],['Pamplona',,42.8125,-1.6458,'es'],['Santa Cruz de Tenerife',,28.4636,-16.2518,'es'],
+  ['Atenas','Athens',37.9838,23.7275,'gr'],['Bogotá',,4.7110,-74.0721,'co'],['Catania',,37.5079,15.0830,'it'],
+  ['Ciudad de México','Mexico City',19.4326,-99.1332,'mx'],['Estambul','Istanbul',41.0082,28.9784,'tr'],
+  ['Katmandú','Kathmandu',27.7172,85.3240,'np'],["L'Aquila",,42.3498,13.3995,'it'],['Lima',,-12.0464,-77.0428,'pe'],
+  ['Lisboa','Lisbon',38.7223,-9.1393,'pt'],['Los Ángeles','Los Angeles',34.0522,-118.2437,'us'],['Nápoles','Naples',40.8518,14.2681,'it'],
+  ['Osaka',,34.6937,135.5023,'jp'],['Reikiavik','Reykjavik',64.1466,-21.9426,'is'],['Roma','Rome',41.9028,12.4964,'it'],
+  ['San Francisco',,37.7749,-122.4194,'us'],['Santiago de Chile',,-33.4489,-70.6693,'cl'],['Tokio','Tokyo',35.6895,139.6917,'jp'],
+  ['Wellington',,-41.2866,174.7756,'nz']
+];
+// Se busca sin distinguir tildes ni mayúsculas, en los dos idiomas
+const clave=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'").trim().replace(/\s+/g,' ').toLowerCase();
+const INDICE=new Map();
+LUGARES.forEach(l=>{INDICE.set(clave(l[0]),l);if(l[1])INDICE.set(clave(l[1]),l);});
+const nombreLugar=l=>t(l[0],l[1]||l[0]);
+function pintaLugares(){
+  $('ciu').replaceChildren(...LUGARES.map(l=>{const o=document.createElement('option');o.value=nombreLugar(l);return o;}));
+}
+
 
 /* ==================================================================
    IDIOMA
    Detección automática en la primera visita; a partir de ahí manda lo
-   que el usuario haya elegido. Traducción parcial y deliberada: el
-   Resumen y la seguridad van en inglés porque son las que alguien de
-   fuera puede necesitar de verdad. Los módulos técnicos siguen en
-   español — los lee poca gente y prefiero traducirlos bien que rápido.
+   que el usuario haya elegido. Traducción parcial: en
+   inglés están los controles, «Qué ha pasado», «Mapa y lista» y la privacidad.
+   Los resultados de los módulos de cálculo siguen en español, con un aviso.
    ================================================================== */
 const LKEY='suite-sismica:lang';
 let LANG=(()=>{
@@ -520,42 +535,38 @@ function setLang(l){
   LANG=l;
   try{localStorage.setItem(LKEY,l);}catch(e){}
   document.documentElement.lang=l;          // afecta a lectores de pantalla
-  applyStatic();
+  applyStatic();setStatus(...ESTADO);paintUpd();
   renderSummary();renderMap();renderNests();renderMig();renderOm();renderGRTab();
 }
 // Textos de interfaz estáticos (nav, botones, avisos)
 const UI={
-  'nav.sum':['Resumen','Overview'], 'nav.sum.s':['qué pasa y qué hacer','what happened, what to do'],
-  'nav.map':['Mapa','Map'],         'nav.map.s':['catálogo en vivo','live catalogue'],
-  'nav.nest':['Nidos','Nests'],     'nav.nest.s':['focos y su ritmo','foci and their rate'],
-  'nav.fc':['Estadística','Statistics'],'nav.fc.s':['ritmo y magnitudes','rates and magnitudes'],
-  'ct.zone':['Zona','Area'], 'ct.radius':['Radio','Radius'], 'ct.period':['Periodo','Period'],
-  'ct.minmag':['Magnitud mín.','Min. magnitude'], 'ct.run':['Consultar','Search'],
-  'ct.live':['En directo','Live'], 'ct.any':['Cualquiera','Any'],
-  'ct.geo':['Usar mi ubicación','Use my location'],
-  'ct.days':['días','days'], 'ct.year':['1 año','1 year'],
-  'onlyes':['','This section is only available in Spanish for now.']
+  'nav.sum':['Qué ha pasado','What happened'],   'nav.sum.s':['lo registrado y qué hacer','what was recorded, what to do'],
+  'nav.map':['Mapa y lista','Map and list'],     'nav.map.s':['dónde y cuándo','where and when'],
+  'nav.nest':['Grupos','Groups'],                'nav.nest.s':['sismos cercanos entre sí','earthquakes close together'],
+  'nav.fc':['Ritmo y tamaño','Pace and size'],   'nav.fc.s':['cuántos al día y de qué magnitud','how many a day, what magnitude']
 };
+// Los textos fijos llevan su versión inglesa en data-en (y data-en-title)
 function applyStatic(){
+  document.title=t('Suite Sísmica · Sismos registrados por zona','Suite Sísmica · Recorded earthquakes by area');
+  document.querySelector('meta[name="description"]').content=t(
+    'Busca un municipio y consulta los sismos registrados en la zona. Puedes verlos en el mapa y comparar distintos periodos.',
+    'Pick a place and see the earthquakes recorded around it. You can view them on the map and compare different periods.');
+  document.querySelectorAll('[data-en]').forEach(el=>{
+    if(el.dataset.es===undefined)el.dataset.es=el.innerHTML;
+    el.innerHTML=t(el.dataset.es,el.dataset.en);el.lang=LANG;
+  });
+  document.querySelectorAll('[data-en-title]').forEach(el=>{
+    if(el.dataset.esTitle===undefined)el.dataset.esTitle=el.title;
+    el.title=t(el.dataset.esTitle,el.dataset.enTitle);
+  });
+  pintaLugares();
   document.querySelectorAll('[data-i18n]').forEach(el=>{
     const k=el.getAttribute('data-i18n'),v=UI[k];
     if(v)el.textContent=t(v[0],v[1]);
   });
-  document.querySelectorAll('[data-i18n-title]').forEach(el=>{
-    const k=el.getAttribute('data-i18n-title'),v=UI[k];
-    if(v){el.title=t(v[0],v[1]);el.setAttribute('aria-label',t(v[0],v[1]));}
-  });
   // Aviso de traducción parcial, solo visible en inglés
   const w=$('langNote'); if(w)w.hidden=LANG!=='en';
   document.querySelectorAll('.only-es-note').forEach(el=>{el.hidden=LANG!=='en';});
-  const mh=$('magHint');
-  if(mh){
-    const on=parseFloat($('mag').value)>0;
-    mh.innerHTML=on
-      ? t('<b style="color:var(--amber)">Descarta datos en origen</b>: falsea el b-value y Mc. Para ocultar sismos pequeños sin romper el cálculo, usa «Ver» en el mapa.',
-          '<b style="color:var(--amber)">Discards data at source</b>: distorts b-value and Mc. To hide small events without breaking the maths, use "Ver" on the map.')
-      : t('Afecta a la descarga y a todos los módulos.','Affects the download and every module.');
-  }
   applyContactLang();
 }
 
@@ -597,13 +608,13 @@ function magColor(m){ return m<2?'#5f8f6b':m<3?'#8fa05a':m<4?'#d9a441':m<5?'#e88
 // volver a enviar la misma zona a Nominatim cada vez.
 const GEO=new Map();
 async function geocode(n){
-  const k=n.trim().toLowerCase();
-  if(CIUDADES[k])return{lat:CIUDADES[k][0],lon:CIUDADES[k][1],label:esc(T(n)),cc:CIUDADES[k][2]||null};
+  const k=clave(n),l=INDICE.get(k);
+  if(l)return{lat:l[2],lon:l[3],cc:l[4],get label(){return esc(nombreLugar(l));}};
   if(GEO.has(k))return GEO.get(k);
   const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&q=${encodeURIComponent(n)}`,{headers:{'Accept-Language':'es'}});
-  if(!r.ok)throw new Error('No se pudo geocodificar.');
+  if(!r.ok)throw falla('El buscador de lugares no responde.','The place search is not responding.');
   const d=await r.json();
-  if(!d.length)throw new Error(`No se encontró «${n}».`);
+  if(!d.length)throw falla(`No se encontró «${n}».`,`"${n}" was not found.`);
   const p=d[0].display_name.split(',').map(s=>s.trim());
   const g={lat:+d[0].lat,lon:+d[0].lon,
     label:esc(p.length>1?`${p[0]}, ${p[p.length-1]}`:p[0]),
@@ -632,6 +643,9 @@ const recFor=cc=>RECURSOS[(cc||'').toLowerCase()]||
   {em:null,org:'el servicio sismológico y protección civil de tu país',
    url:'https://earthquake.usgs.gov/',urlN:'USGS'};
 
+// Error con el mensaje en los dos idiomas
+const falla=(es,en)=>Object.assign(new Error(es),{par:[es,en]});
+
 // ---- Cascada de fuentes ----
 /* EMSC entrega la tercera coordenada como altitud: -10.1 significa 10,1 km de
    profundidad. USGS la entrega ya positiva. Se normaliza aquí para que el resto
@@ -643,7 +657,7 @@ async function srcEMSC(o,g,sig){
   const p=new URLSearchParams({format:'json',starttime:o.start,endtime:o.end,minmagnitude:o.minMag,
     orderby:'time',limit:'2000',latitude:String(g.lat),longitude:String(g.lon),maxradius:String(g.radiusKm/KMD)});
   const r=await fetch(`https://www.seismicportal.eu/fdsnws/event/1/query?${p}`,{signal:sig});
-  if(!r.ok)throw new Error('EMSC no respondió.');
+  if(!r.ok)throw falla('EMSC no responde.','EMSC is not responding.');
   if(r.status===204)return [];              // EMSC responde así cuando no hay sismos
   const d=await r.json();
   return (d.features||[]).map(f=>({id:f.id,mag:f.properties.mag??0,place:esc(T(f.properties.flynn_region||'—')),
@@ -654,7 +668,7 @@ async function srcUSGS(o,g,sig){
   const p=new URLSearchParams({format:'geojson',starttime:o.start,endtime:o.end,minmagnitude:o.minMag,
     orderby:'time',latitude:String(g.lat),longitude:String(g.lon),maxradiuskm:String(g.radiusKm)});
   const r=await fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?${p}`,{signal:sig});
-  if(!r.ok)throw new Error('USGS no respondió.');
+  if(!r.ok)throw falla('USGS no responde.','USGS is not responding.');
   const d=await r.json();
   return (d.features||[]).map(f=>({id:f.id,mag:f.properties.mag??0,place:esc(f.properties.place||'—'),
     time:f.properties.time,depth:normDepth(f.geometry.coordinates[2]),
@@ -663,7 +677,7 @@ async function srcUSGS(o,g,sig){
 async function srcFeed(o,g,sig){
   const file=o.days<=1?'all_day':'all_week';
   const r=await fetch(`https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/${file}.geojson`,{signal:sig});
-  if(!r.ok)throw new Error('Feed USGS no respondió.');
+  if(!r.ok)throw falla('USGS no responde.','USGS is not responding.');
   const d=await r.json();
   const since=Date.parse(o.start),mm=parseFloat(o.minMag);
   return (d.features||[]).filter(f=>{
@@ -684,7 +698,7 @@ async function fetchCatalog(g,days,minMag,sig){
     try{ return {events:(await fn(o,g,sig)).sort((a,b)=>b.time-a.time),source:name}; }
     catch(e){ if(e.name==='AbortError')throw e; last=e; }
   }
-  throw last||new Error('Ninguna fuente respondió.');
+  throw last||falla('Ningún catálogo responde.','No catalogue is responding.');
 }
 
 /* ==================== MATEMÁTICA SÍSMICA ==================== */
@@ -769,7 +783,7 @@ function buildNests(ev,mode,fixedR){
 }
 
 /* ---- RITMO POR NIDO ----
-   Ajusta Omori a las réplicas YA registradas del nido. Solo describe: no se
+   Ajusta Omori a las réplicas YA registradas del grupo. Solo describe: no se
    proyecta hacia delante, porque una serie local de pocos eventos no respalda
    cifras futuras y esta página no tiene una fuente oficial que las avale.   */
 function nestTrend(nest){
@@ -938,17 +952,17 @@ function descNido(n,i){
   const cerca=wd.length?med(wd.map(a=>a.dist)):NaN;
   const pz=[wd.filter(a=>a.dist<=cerca),wd.filter(a=>a.dist>cerca)].map(A=>med(A.map(a=>a.depth)));
   return{
-    q1:[`Gráfico de puntos: distancia de cada réplica al sismo principal del nido ${i} según el día`,
+    q1:[`Gráfico de puntos: distancia de cada réplica al sismo principal del grupo ${i} según el día`,
       `${pun} Eje horizontal: días desde el principal, hasta ${num(ult)}. Eje vertical: distancia al principal, hasta ${num(n.maxDist)} km.
        La distancia mediana es de ${num(d1)} km en la primera mitad de las ${af.length} réplicas y de ${num(d2)} km en la segunda.
        ${n.fitDist?`La curva roja es el ajuste de la distancia a la raíz del tiempo, con R² ${num(n.fitDist.r2,2)}.`:''}`],
-    q3:[`Mapa en planta de las réplicas del nido ${i} alrededor del sismo principal`,
+    q3:[`Mapa en planta de las réplicas del grupo ${i} alrededor del sismo principal`,
       `${pun} Vista desde arriba con el norte hacia arriba. La cruz central es el sismo principal y los círculos marcan distancias en kilómetros.
        De las ${af.length} réplicas, ${cu.N} quedan hacia el norte, ${cu.E} hacia el este, ${cu.S} hacia el sur y ${cu.O} hacia el oeste. La más alejada está a ${num(n.maxDist)} km.`],
-    q2:[`Gráfico de puntos: profundidad de cada réplica del nido ${i} según el día`,
+    q2:[`Gráfico de puntos: profundidad de cada réplica del grupo ${i} según el día`,
       wd.length?`${pun} Eje horizontal: días desde el principal, hasta ${num(ult)}. Eje vertical invertido: cuanto más abajo, más profundo.
        Las ${wd.length} réplicas con profundidad conocida están ${zr}, con una mediana de ${num(med(zs))} km.`:'No hay réplicas con profundidad conocida, así que el gráfico está vacío.'],
-    q4:[`Corte vertical del nido ${i}: profundidad de cada réplica según su distancia al principal`,
+    q4:[`Corte vertical del grupo ${i}: profundidad de cada réplica según su distancia al principal`,
       wd.length?`${pun} Eje horizontal: distancia al principal, hasta ${num(Math.max(...wd.map(a=>a.dist)))} km. Eje vertical invertido: profundidad, ${zr}.
        La profundidad mediana es de ${num(pz[0])} km en la mitad más cercana al principal${isFinite(pz[1])?` y de ${num(pz[1])} km en la más alejada`:''}.`:'No hay réplicas con profundidad conocida, así que el gráfico está vacío.']
   };
@@ -974,7 +988,9 @@ const S={events:[],source:'',center:null,days:14,nests:[],sel:0,seen:new Set(),f
          minMag:0,estado:'cargando',error:['','']};
 const $=id=>document.getElementById(id);
 const statusEl=$('status');
-function setStatus(m,e){statusEl.textContent=m;statusEl.classList.toggle('error',!!e);}
+// Se guarda el último mensaje, [español, inglés], para repintarlo al cambiar de idioma
+let ESTADO=[['Listo.','Ready.']];
+function setStatus(m,e){ESTADO=[m,e];statusEl.textContent=t(...m);statusEl.classList.toggle('error',!!e);}
 
 /* ---------- Navegación entre módulos ---------- */
 const navBtns=[...document.querySelectorAll('.nav button')];
@@ -1050,26 +1066,11 @@ function subTabs(container){
 document.querySelectorAll('.tabs2').forEach(subTabs);
 
 /* ---------- MÓDULO MAPA ---------- */
-/* CARTO pasó a exigir API key en diciembre de 2026, así que la base cambia a
-   Esri Dark Gray Canvas: oscura, gratuita y sin clave. Si también fallara, se
-   cae a OpenStreetMap estándar invertido por CSS, que mantiene el tema oscuro.
-   Antes no había respaldo alguno y el mapa se quedaba en blanco. */
-function baseLayer(onFallback){
-  const esri=L.tileLayer(
-    'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-    {attribution:'&copy; Esri &copy; OpenStreetMap contributors',maxZoom:16});
-  let fallen=false,fails=0;
-  esri.on('tileerror',()=>{
-    // Un tile suelto puede fallar por red; varios seguidos es el servicio caído.
-    if(fallen||++fails<4)return;
-    fallen=true;
-    if(typeof onFallback==='function')onFallback();
-  });
-  return esri;
-}
+/* Teselas estándar de OpenStreetMap, oscurecidas por CSS. Su política de uso pide
+   la atribución visible y enlazada, y no descargar mapas en masa. */
 function osmDark(){
   const l=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    {attribution:'&copy; OpenStreetMap contributors',maxZoom:19});
+    {attribution:'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a>',maxZoom:19});
   l.on('add',e=>{
     const c=e.target.getContainer&&e.target.getContainer();
     if(c)c.style.filter='invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)';
@@ -1078,7 +1079,7 @@ function osmDark(){
 }
 
 const map=L.map('map',{scrollWheelZoom:false}).setView([37.1,-3.6],9);
-baseLayer(()=>{osmDark().addTo(map);}).addTo(map);
+osmDark().addTo(map);
 const markers=L.layerGroup().addTo(map);
 let ringLayer=null,centerMk=null,homeView=null,userTouched=false;
 map.on('zoomend dragend',()=>{ userTouched=true; updZInfo(); });
@@ -1112,10 +1113,13 @@ const VERNOTAS={
          'From M4 upwards shaking is strong and, with a shallow focus, non-structural damage can appear.']
 };
 
+const sinLista=()=>S.estado==='error'?t('No se han podido obtener los datos.','The data could not be loaded.')
+  :S.estado==='ok'?t('Ningún sismo registrado con estos filtros.','No earthquakes recorded with these filters.')
+  :t('Consultando los datos…','Loading data…');
 function renderMap(fresh){
   markers.clearLayers();
   // Filtro de VISUALIZACIÓN. Deliberadamente no toca S.events: los módulos de
-  // Estadística y Nidos necesitan los sismos pequeños para estimar Mc y el
+  // «Ritmo y tamaño» y «Grupos» necesitan los sismos pequeños para estimar Mc y el
   // b-value. Filtrar el catálogo de verdad ahí falsearía la estadística.
   const verMin=parseFloat(($('verMag')||{value:'0'}).value)||0;
   const todos=S.events;
@@ -1126,15 +1130,15 @@ function renderMap(fresh){
     const nota=VERNOTAS[($('verMag')||{value:'0'}).value]||VERNOTAS['0'];
     vn.innerHTML=t(
       `${t(nota[0],nota[1])}${verMin>0?` <b>Ocultos ${ocultos} de ${todos.length}</b> por debajo de M${String(verMin).replace('.',',')}.`:''}
-       <br><span style="opacity:.75">Este filtro solo afecta a lo que ves aquí: los módulos de Estadística y
-       Nidos siguen usando el catálogo completo, porque necesitan los sismos pequeños para calcular bien.</span>`,
+       <br><span style="opacity:.75">Este filtro solo afecta a lo que ves aquí: «Grupos» y
+       «Ritmo y tamaño» siguen contando todos los sismos.</span>`,
       `${t(nota[0],nota[1])}${verMin>0?` <b>${ocultos} of ${todos.length} hidden</b> below M${verMin}.`:''}
-       <br><span style="opacity:.75">This filter only affects what you see here: the Statistics and Nests
-       modules still use the full catalogue, because they need the small events to compute correctly.</span>`);
+       <br><span style="opacity:.75">This filter only affects what you see here: "Groups" and
+       "Pace and size" still count every earthquake.</span>`);
   }
   $('count').textContent=verMin>0
     ? t(`${ev.length} de ${todos.length}`,`${ev.length} of ${todos.length}`)
-    : `${ev.length} evento${ev.length===1?'':'s'}`;
+    : t(`${ev.length} sismo${ev.length===1?'':'s'}`,`${ev.length} earthquake${ev.length===1?'':'s'}`);
   // estadísticas
   const st=$('mapStats');
   if(ev.length){
@@ -1143,15 +1147,15 @@ function renderMap(fresh){
     const newest=ev.reduce((a,b)=>b.time>a.time?b:a);
     const dp=ev.map(e=>e.depth).filter(d=>isFinite(d));
     st.innerHTML=`
-      <div class="cell"><div class="k">Eventos</div><div class="v">${ev.length}</div></div>
-      <div class="cell"><div class="k">Magnitud máx.</div><div class="v">${maxM.toFixed(1)}</div></div>
-      <div class="cell"><div class="k">Más reciente</div><div class="v">${newest.mag.toFixed(1)}<small>${fmtRel(newest.time)}</small></div></div>
-      <div class="cell"><div class="k">Prof. media</div><div class="v">${dp.length?(dp.reduce((a,b)=>a+b,0)/dp.length).toFixed(0):'—'}<small>km</small></div></div>
-      <div class="cell"><div class="k">Fuente</div><div class="v" style="font-size:15px">${S.source}</div></div>`;
+      <div class="cell"><div class="k">${t('Sismos','Earthquakes')}</div><div class="v">${ev.length}</div></div>
+      <div class="cell"><div class="k">${t('Magnitud máx.','Max. magnitude')}</div><div class="v">${maxM.toFixed(1)}</div></div>
+      <div class="cell"><div class="k">${t('Más reciente','Most recent')}</div><div class="v">${newest.mag.toFixed(1)}<small>${fmtRel(newest.time)}</small></div></div>
+      <div class="cell"><div class="k">${t('Prof. media','Mean depth')}</div><div class="v">${dp.length?(dp.reduce((a,b)=>a+b,0)/dp.length).toFixed(0):'—'}<small>km</small></div></div>
+      <div class="cell"><div class="k">${t('Datos de','Data from')}</div><div class="v" style="font-size:15px">${S.source}</div></div>`;
   }else st.hidden=true;
 
   const list=$('list');
-  if(!ev.length){ list.innerHTML=`<div class="empty">${S.estado==='error'?'No se han podido obtener los datos.':'Sin resultados con estos filtros.'}</div>`; return; }
+  if(!ev.length){ list.innerHTML=`<div class="empty">${sinLista()}</div>`; return; }
   // orden
   const mode=$('orden').value;
   let arr=[...ev];
@@ -1167,12 +1171,12 @@ function renderMap(fresh){
     const row=document.createElement('div');
     row.className='q'+(isNew?' new':'');
     row.innerHTML=`<div class="m" style="background:${col}">${e.mag.toFixed(1)}</div>
-      <div><div class="p">${e.place}${isNew?'<span class="nb">nuevo</span>':''}</div>
-      <div class="mt">Prof. ${isFinite(e.depth)?e.depth.toFixed(1):'—'} km${d!==null?` · a ${d.toFixed(0)} km`:''}</div></div>
+      <div><div class="p">${e.place}${isNew?'<span class="nb">${t('nuevo','new')}</span>':''}</div>
+      <div class="mt">${t('Prof.','Depth')} ${isFinite(e.depth)?e.depth.toFixed(1):'—'} km${d!==null?t(` · a ${d.toFixed(0)} km`,` · ${d.toFixed(0)} km away`):''}</div></div>
       <div class="w">${fmtRel(e.time)}<br><span style="opacity:.6">${fmtD(e.time)}</span></div>`;
     const mk=L.circleMarker([e.lat,e.lon],{radius:3+e.mag*2,color:col,weight:isNew?3:1,
       fillColor:col,fillOpacity:isNew?.85:.55}).addTo(markers)
-      .bindPopup(`<b>M ${e.mag.toFixed(1)}</b><br>${e.place}<br>${fmtD(e.time)}<br>Prof. ${isFinite(e.depth)?e.depth.toFixed(1):'—'} km`);
+      .bindPopup(`<b>M ${e.mag.toFixed(1)}</b><br>${e.place}<br>${fmtD(e.time)}<br>${t('Prof.','Depth')} ${isFinite(e.depth)?e.depth.toFixed(1):'—'} km`);
     row.addEventListener('click',()=>focusEvent(e.lat,e.lon,mk));
     list.appendChild(row);
   });
@@ -1245,7 +1249,7 @@ function renderNests(){
   const dec=real.filter(n=>n.state==='d');
 
   let h=`<div class="panel"><div class="cards">
-    <div class="cell"><div class="k">Nidos</div><div class="v">${real.length}<small>${iso.length} aislados</small></div></div>
+    <div class="cell"><div class="k">Grupos</div><div class="v">${real.length}<small>${iso.length} aislados</small></div></div>
     <div class="cell"><div class="k">Activos</div><div class="v" style="color:${act.length>1?'var(--alert)':'var(--paper)'}">${act.length}<small>con sismos en las últimas 24 h</small></div></div>
     <div class="cell"><div class="k">En descenso</div><div class="v" style="color:var(--amber)">${dec.length}<small>ritmo ajustado: 1/día o menos</small></div></div>
     <div class="cell"><div class="k">Total eventos</div><div class="v">${S.events.length}<small>${S.days} d · ${S.source}</small></div></div>
@@ -1253,10 +1257,10 @@ function renderNests(){
 
   if(act.length>1){
     h+=`<div class="panel"><div class="flag bad"><b>Varios focos activos a la vez.</b>
-      Hay ${act.length} nidos con sismos en las últimas 24 horas. Tratar toda la zona como una única
-      serie de réplicas —lo que hace la pestaña Estadística— daría un ajuste engañoso. Aquí cada nido lleva su propia curva.</div></div>`;
+      Hay ${act.length} grupos con sismos en las últimas 24 horas. Tratar toda la zona como una única
+      serie de réplicas —lo que hace la pestaña «Ritmo y tamaño»— daría un ajuste engañoso. Aquí cada grupo lleva su propia curva.</div></div>`;
   }
-  if(!real.length) h+=`<div class="panel"><div class="empty">Ningún nido con el radio elegido: todos los eventos quedan aislados.<br>Prueba a aumentar el radio del nido.</div></div>`;
+  if(!real.length) h+=`<div class="panel"><div class="empty">Ningún grupo con el radio elegido: todos los eventos quedan aislados.<br>Prueba a aumentar el radio del grupo.</div></div>`;
 
   real.forEach((n,i)=>{
     const col=NCOL[i%NCOL.length];
@@ -1274,7 +1278,7 @@ function renderNests(){
       <div class="nh">
         <div class="nm" style="background:${magColor(n.main.mag)}">${n.main.mag.toFixed(1)}</div>
         <div class="nbody">
-          <div class="nt">Nido ${i+1} · ${n.main.place}</div>
+          <div class="nt">Grupo ${i+1} · ${n.main.place}</div>
           <div class="nmeta">
             ${n.members.length} ev · radio ${n.R.toFixed(1)} km · ext. ${n.maxDist.toFixed(1)} km${n.depthMean!==null?` · prof. ${n.depthMean.toFixed(1)} km`:''}<br>
             ${tr
@@ -1290,11 +1294,11 @@ function renderNests(){
 
   h+=`<div class="panel"><div class="note">
     <b>Cómo se forman.</b> Se toma el sismo mayor sin asignar, se agrupan los eventos dentro de su radio, y se repite.
-    Las barras muestran el reparto temporal del nido, de antiguo a reciente.
-    <br><br><b>El ritmo es por nido.</b> Cada foco tiene su propio ajuste de Omori, hecho con sus datos y no con los
+    Las barras muestran el reparto temporal del grupo, de antiguo a reciente.
+    <br><br><b>El ritmo es por grupo.</b> Cada foco tiene su propio ajuste de Omori, hecho con sus datos y no con los
     del vecino. Describe lo registrado hasta ahora: no indica cuándo terminará la actividad.
     <br><br><b>El radio lo decide todo.</b> Focos separados por menos del doble del radio se fusionan. En la Vega de
-    Granada, Alhendín y Gójar distan unos 2 km: con radio de 10 km saldría un solo nido y hacen falta 1–2 km para separarlos.
+    Granada, Alhendín y Gójar distan unos 2 km: con radio de 10 km saldría un solo grupo y hacen falta 1–2 km para separarlos.
   </div></div>`;
   body.innerHTML=h;
   body.querySelectorAll('.nest').forEach(el=>el.addEventListener('click',()=>{
@@ -1306,12 +1310,12 @@ function renderNests(){
 function renderMig(){
   const body=$('migBody');
   const real=S.nests.filter(n=>n.members.length>=2);
-  if(!real.length){ body.innerHTML=`<div class="panel"><div class="empty">${S.events.length?'No hay nidos que analizar.':SINDATOS()}</div></div>`; return; }
+  if(!real.length){ body.innerHTML=`<div class="panel"><div class="empty">${S.events.length?'No hay grupos que analizar.':SINDATOS()}</div></div>`; return; }
   const idx=Math.min(S.sel,real.length-1),n=real[idx],af=n.af;
-  const opts=real.map((x,i)=>`<option value="${i}" ${i===idx?'selected':''}>Nido ${i+1} · M${x.main.mag.toFixed(1)} · ${x.members.length} ev · ${x.main.place}</option>`).join('');
+  const opts=real.map((x,i)=>`<option value="${i}" ${i===idx?'selected':''}>Grupo ${i+1} · M${x.main.mag.toFixed(1)} · ${x.members.length} ev · ${x.main.place}</option>`).join('');
   const tr=n.trend;
 
-  let h=`<div class="panel pad"><label for="nsel">Nido analizado</label><select id="nsel">${opts}</select></div>`;
+  let h=`<div class="panel pad"><label for="nsel">Grupo analizado</label><select id="nsel">${opts}</select></div>`;
 
   // --- Ritmo registrado ---
   if(tr){
@@ -1323,18 +1327,18 @@ function renderMig(){
         <div class="cell"><div class="k">Réplicas usadas</div><div class="v">${tr.afN}</div></div>
       </div>
       <div class="pad">
-        <h3>Ritmo registrado del nido</h3>
+        <h3>Ritmo registrado del grupo</h3>
         <p class="cnote">Puntos: réplicas por día registradas en cada intervalo. Línea: curva de Omori-Utsu ajustada a esos puntos. No se prolonga más allá de la última réplica.</p>
-        ${grafico('qT',descRitmo(tr.om,`del nido ${idx+1}`))}
+        ${grafico('qT',descRitmo(tr.om,`del grupo ${idx+1}`))}
       </div>
       <div class="note">
-        Ajuste hecho solo con las ${tr.afN} réplicas de <b>este</b> nido.
+        Ajuste hecho solo con las ${tr.afN} réplicas de <b>este</b> grupo.
         ${tr.om.r2<0.6?'<b style="color:var(--alert)">El ajuste es pobre (R² bajo): la curva describe mal estos datos.</b>':''}
         Describe lo ya ocurrido; no estima cuántas réplicas habrá ni cuándo terminarán.
       </div>
     </div>`;
   }else{
-    h+=`<div class="panel"><div class="empty">Este nido no tiene réplicas suficientes (mínimo 10 repartidas en el tiempo) para ajustar su ritmo.</div></div>`;
+    h+=`<div class="panel"><div class="empty">Este grupo no tiene réplicas suficientes (mínimo 10 repartidas en el tiempo) para ajustar su ritmo.</div></div>`;
   }
 
   if(af.length<5){
@@ -1363,7 +1367,7 @@ function renderMig(){
         <div class="legend"><span><i class="sw" style="background:linear-gradient(90deg,#6fb3c7,#d9a441,#e8542a)"></i> primeras → últimas</span><span>tamaño = magnitud</span></div>
         ${grafico('q1',D.q1)}</div>
         <div class="note">${n.fitDist?`k = <b>${n.fitDist.m.toFixed(2)} km/√día</b> (R² = ${n.fitDist.r2.toFixed(2)}). ${migr?'Hay expansión medible.':'Sin expansión clara.'}`:'Datos insuficientes.'}</div></div>
-      <div class="panel"><div class="pad"><h2>Planta del nido</h2>
+      <div class="panel"><div class="pad"><h2>Planta del grupo</h2>
         <p class="cnote">Vista cenital centrada en el principal (cruz). Color = momento.</p>
         ${grafico('q3',D.q3)}</div>
         <div class="note">Direccional <b>${(n.R*100).toFixed(0)} %</b> · eje <b>${(n.R2*100).toFixed(0)} %</b>. ${dir?`Ruptura unilateral hacia el <b>${n.meanDir}</b>.`:bil?`Ruptura bilateral sobre eje <b>${axD}</b>.`:'Sin plano preferente evidente.'}</div></div>
@@ -1384,7 +1388,7 @@ function renderMig(){
     drawDistTime($('q1'),af,n.fitDist);
     drawPlan($('q3'),n.main,af);
     if(wd.length){drawDepthTime($('q2'),wd);drawSection($('q4'),wd);}
-  }catch(e){console.warn('Gráficos del nido:',e);}
+  }catch(e){console.warn('Gráficos del grupo:',e);}
 }
 function bindNsel(){
   const s=$('nsel');
@@ -1412,7 +1416,7 @@ function renderOm(){
   body.innerHTML=`
     ${multi>1?`<div class="panel"><div class="flag bad"><b>Atención:</b> hay ${multi} focos activos simultáneos en esta zona.
       Este ajuste los trata como una sola serie con un único principal, lo que distorsiona el resultado.
-      Usa el módulo <b>Nidos</b> para ver cada foco por separado.</div></div>`:''}
+      Abre <b>Grupos</b> para ver cada uno por separado.</div></div>`:''}
     <div class="panel"><div class="cards">
       <div class="cell"><div class="k">Principal</div><div class="v">M${main.mag.toFixed(1)}<small>${main.place}</small></div></div>
       <div class="cell"><div class="k">Ocurrió</div><div class="v" style="font-size:17px">${fmtRel(main.time)}<small>${fmtD(main.time)}</small></div></div>
@@ -1491,7 +1495,7 @@ function classify(){
   const felt24=last24.filter(e=>e.mag>=FELT);
   const last7=ev.filter(e=>now-e.time<7*864e5);
   const daysSinceBig=(now-big.time)/864e5;
-  // El nido con más actividad reciente manda en el diagnóstico
+  // El grupo con más actividad reciente manda en el diagnóstico
   const real=S.nests.filter(n=>n.members.length>=2);
   const act=real.filter(n=>n.state==='a'||n.state==='d');
   const lead=real.find(n=>n.main.id===big.id)||real[0]||null;
@@ -1593,7 +1597,7 @@ function renderSummary(){
   const body=$('sumBody');
   const c=classify();
   const R=recFor(S.center&&S.center.cc);
-  const zona=S.center?S.center.label:'la zona';
+  const zona=S.center?S.center.label:t('la zona','the area');
 
   const panelSeguridad=`
     <div class="panel">
@@ -1726,19 +1730,14 @@ function renderSummary(){
 
     <div class="panel">
       <div class="note" style="border-top:none">${t(
-        `Este resumen se genera automáticamente a partir del catálogo de ${S.source}, con los ${c.total}
-         eventos registrados en ${S.days} días alrededor de ${zona}. Los catálogos automáticos se revisan
-         después, así que magnitudes y profundidades pueden cambiar en las horas siguientes a un terremoto.
-         Para el detalle —focos, ritmo y magnitudes— usa las otras pestañas.
-         <br><br><b>Esto no es un servicio oficial.</b> Es un proyecto personal hecho con datos públicos.
-         Los métodos son los estándar de la disciplina; la implementación es mía y puede tener errores.
-         Si ves alguno, cuéntamelo: el correo está al final de la página.`,
-        `This overview is generated automatically from the ${S.source} catalogue, using the ${c.total} events
-         recorded over ${S.days} days around ${zona}. Automatic catalogues are reviewed afterwards, so
-         magnitudes and depths can change in the hours following an earthquake.
+        `<b>De dónde sale esto.</b> Son los ${c.total} sismos que ${S.source} tiene registrados en los últimos ${S.days} días
+         alrededor de ${zona}. Las magnitudes y profundidades pueden cambiar cuando se revisan.
+         <br><br><b>Esta web no es un servicio oficial.</b> Es un proyecto personal hecho con datos públicos.
+         Si ves un error, tienes mi correo al final de la página.`,
+        `<b>Where this comes from.</b> These are the ${c.total} earthquakes ${S.source} has recorded over the last ${S.days} days
+         around ${zona}. Magnitudes and depths can change after review.
          <br><br><b>This is not an official service.</b> It is a personal project built on public data.
-         The methods are standard in the field; the implementation is mine and may contain errors.
-         If you spot one, please tell me: the email address is at the bottom of the page.`)}
+         If you spot a mistake, my email is at the bottom of the page.`)}
       </div>
     </div>`;
 }
@@ -1754,7 +1753,7 @@ async function run(opts){
   const minMag=parseFloat($('mag').value);
   let g=null;
   try{
-    if(!silent)setStatus(`Consultando ${name}…`);
+    if(!silent)setStatus([`Consultando ${name}…`,`Searching ${name}…`]);
     g=await geocode(name);
     if(ctl.signal.aborted)return;            // ya hay otra consulta más reciente
     const{events:raw,source}=await fetchCatalog({...g,radiusKm},days,minMag,ctl.signal);
@@ -1789,19 +1788,20 @@ async function run(opts){
     renderSummary();renderMap(fresh);renderNests();renderMig();renderOm();renderGRTab();
 
     const nn=fresh?fresh.size:0;
-    setStatus(nn
-      ? `${nn} evento${nn===1?'':'s'} nuevo${nn===1?'':'s'} · ${events.length} en total · ${S.nests.filter(n=>n.members.length>=2).length} nidos · ${source}.`
-      : `${events.length} eventos · ${S.nests.filter(n=>n.members.length>=2).length} nidos · ${days} días · fuente ${source}.`);
+    const ng=S.nests.filter(n=>n.members.length>=2).length,ne=events.length;
+    const es=`${ne} sismo${ne===1?'':'s'} en ${days} días · ${ng} grupo${ng===1?'':'s'} · datos de ${source}.`;
+    const en=`${ne} earthquake${ne===1?'':'s'} in ${days} days · ${ng} group${ng===1?'':'s'} · data from ${source}.`;
+    setStatus(nn?[`${nn} nuevo${nn===1?'':'s'} · ${es}`,`${nn} new · ${en}`]:[es,en]);
     lastUpd=Date.now();paintUpd();savePrefs();
   }catch(e){
     if(e.name==='AbortError')return;
     // fetch lanza TypeError si no hay red o el servicio no es accesible
     const msg=e instanceof TypeError
       ? ['No hay conexión con los servicios de datos.','Cannot reach the data services.']
-      : e.message?[e.message,e.message]:['Error al obtener datos.','Error loading data.'];
+      : e.par||['No se han podido preparar los datos.','The data could not be processed.'];
     if(silent&&S.estado==='ok'){
       // Falló un refresco: se conservan los datos y se dice de cuándo son
-      setStatus(`${t(...msg)} ${t('Se muestran los datos de','Showing data from')} ${fmtRel(lastUpd)}.`,true);
+      setStatus([`${msg[0]} Se muestran los datos anteriores.`,`${msg[1]} Showing the previous data.`],true);
       return;
     }
     // Consulta nueva fallida: no se dejan en pantalla los datos de la anterior
@@ -1809,15 +1809,15 @@ async function run(opts){
     if(centerMk)map.removeLayer(centerMk);
     if(ringLayer)map.removeLayer(ringLayer);
     renderSummary();renderMap();renderNests();renderMig();renderOm();renderGRTab();paintUpd();
-    setStatus(t(...msg),true);
+    setStatus(msg,true);
   }finally{ if(inFlight===ctl){inFlight=null;$('run').disabled=false;} }
 
 }
 function paintUpd(){
   if(!lastUpd){$('upd').textContent='';return;}
   const s=Math.round((Date.now()-lastUpd)/1000);
-  const ago=s<60?`hace ${s}s`:fmtRel(lastUpd);
-  $('upd').textContent=liveTimer?`Actualizado ${ago} · cada 45 s`:`Actualizado ${ago}`;
+  const ago=s<60?t(`hace ${s} s`,`${s} s ago`):fmtRel(lastUpd);
+  $('upd').textContent=t('Actualizado ','Updated ')+ago+(liveTimer?t(' · se repite cada 45 s',' · repeats every 45 s'):'');
 }
 setInterval(paintUpd,5000);
 $('live').addEventListener('click',()=>{
@@ -1833,8 +1833,8 @@ $('run').addEventListener('click',()=>run());
 $('loc').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
 ['rad','per','mag'].forEach(id=>$(id).addEventListener('change',()=>{applyStatic();run();}));
 $('geo').addEventListener('click',()=>{
-  if(!navigator.geolocation){setStatus('Tu navegador no permite geolocalización.',true);return;}
-  $('geo').disabled=true;setStatus('Obteniendo tu ubicación…');
+  if(!navigator.geolocation){setStatus(['Tu navegador no permite usar la ubicación.','Your browser does not support location.'],true);return;}
+  $('geo').disabled=true;setStatus(['Buscando tu ubicación…','Finding your location…']);
   navigator.geolocation.getCurrentPosition(async pos=>{
     // Dos decimales (en torno a 1 km) bastan para un radio de 25 km o más:
     // la posición exacta no sale del navegador.
@@ -1843,10 +1843,10 @@ $('geo').addEventListener('click',()=>{
       const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${la}&lon=${lo}`,{headers:{'Accept-Language':'es'}});
       const d=await r.json(),a=d.address||{};
       const pl=a.city||a.town||a.village||a.county||a.state||`${la.toFixed(2)}, ${lo.toFixed(2)}`;
-      $('loc').value=pl;CIUDADES[pl.toLowerCase()]=[la,lo];
-    }catch(e){const raw=`${la.toFixed(2)}, ${lo.toFixed(2)}`;$('loc').value=raw;CIUDADES[raw.toLowerCase()]=[la,lo];}
+      $('loc').value=pl;INDICE.set(clave(pl),[pl,,la,lo,null]);
+    }catch(e){const raw=`${la.toFixed(2)}, ${lo.toFixed(2)}`;$('loc').value=raw;INDICE.set(clave(raw),[raw,,la,lo,null]);}
     $('geo').disabled=false;run();
-  },err=>{$('geo').disabled=false;setStatus(err.code===1?'Permiso de ubicación denegado.':'No se pudo obtener tu ubicación.',true);},
+  },err=>{$('geo').disabled=false;setStatus(err.code===1?['No has dado permiso para usar tu ubicación.','You did not allow location access.']:['No se ha podido obtener tu ubicación.','Your location could not be found.'],true);},
   {enableHighAccuracy:false,timeout:10000,maximumAge:300000});
 });
 
@@ -1855,7 +1855,7 @@ const PK='suite-sismica:v1';
 function savePrefs(){
   try{localStorage.setItem(PK,JSON.stringify({loc:$('loc').value,rad:$('rad').value,per:$('per').value,
     mag:$('mag').value,orden:$('orden').value,verMag:$('verMag').value,nmode:$('nmode').value,nestR:$('nestR').value,
-    zLock:$('zLock').checked,live:!!liveTimer}));}catch(e){}
+    zLock:$('zLock').checked}));}catch(e){}
 }
 function loadPrefs(){
   try{
@@ -1870,7 +1870,7 @@ function loadPrefs(){
 }
 $('zLock').addEventListener('change',savePrefs);
 
-/* ---------- MÓDULO CONTRASTE HISTÓRICO ---------- */
+/* ---------- MÓDULO COMPARACIÓN CON GRANDES TERREMOTOS LEJANOS ---------- */
 const REGIONS={
   med:{n:'Mediterráneo',bb:{la0:32,la1:47,lo0:-10,lo1:40}},
   iber:{n:'Península Ibérica',bb:{la0:36,la1:44,lo0:-9.5,lo1:3.5}},
@@ -2008,7 +2008,7 @@ $('cRun').addEventListener('click',async()=>{
     $('cOut').hidden=false;
     try{drawHist($('qC'),sims,obs);}catch(e){console.warn(e);}
     cLog('Análisis completado.','ok');
-  }catch(e){ cLog(e instanceof TypeError?'No hay conexión con el USGS. No se ha podido hacer el contraste.':'Error: '+e.message,'er'); }
+  }catch(e){ cLog(e instanceof TypeError?'No hay conexión con el USGS. No se ha podido hacer la comparación.':'Error: '+e.message,'er'); }
   finally{ btn.disabled=false; }
 });
 
@@ -2025,32 +2025,34 @@ const ES_={cttl:$('cttl').innerHTML,cintro:$('cintro').innerHTML,ctpre:$('ctpre'
   privTit:$('privTit').innerHTML,privTxt:$('privTxt').innerHTML};
 const MAILTO='<a href="mailto:loquenadieteexplica.blog@gmail.com">loquenadieteexplica.blog@gmail.com</a>';
 const EN_={
-  cttl:'Spotted something wrong?',
-  cintro:`The methods are standard, but the implementation is mine and it can fail. If something doesn't
-    add up — a calculation, a translation, a confusing sentence — tell me. I'm not looking for
-    validation, I'm looking for this to be right.<br><br><b>For what to do during an earthquake,
-    don't write to me:</b> check your official seismological service or call emergency services.`,
-  ctpre:'Write to me at',
-  privTit:'Privacy: what data leaves your browser',
+  cttl:'Who makes this site',
+  cintro:`I'm Julián Urrea. I trained in orthotics and prosthetics, and this is a personal project in web development and
+    outreach. The calculation methods are well known; the code is mine and may have mistakes.<br><br>
+    <b>For official earthquake information and warnings in Spain</b>, check
+    <a href="https://www.ign.es/web/ign/portal/sis-catalogo-terremotos" target="_blank" rel="noopener">IGN</a> and
+    <a href="https://www.proteccioncivil.es/" target="_blank" rel="noopener">Protección Civil</a>. In an emergency in Spain, call 112.`,
+  ctpre:'Spotted a mistake? Write to me at',
+  privTit:'Privacy: what each service receives',
   privTxt:`<p><b>Data controller:</b> Julián Urrea · ${MAILTO}. This page has no server of its own and no user accounts,
     and uses no analytics, advertising or first-party cookies.</p>
-    <p><b>To show earthquakes, your browser connects directly to other services.</b> As with any web visit, all of them
-    receive your IP address and technical browser data. In addition:</p>
+    <p><b>Your browser requests the data directly from other services.</b> All of them receive your IP address and the usual
+    technical data of a visit. Opening the page already queries Granada, or the last area you looked at. This is what each one receives:</p>
     <ul>
-      <li><b>EMSC (SeismicPortal)</b> and <b>USGS</b>, earthquake catalogues: the coordinates of the centre of the area, the
-      radius, period and minimum magnitude. In Europe and the Mediterranean EMSC is queried first, and USGS if it fails; elsewhere, the other
-      way round. The historical test only sends USGS the chosen region and dates.</li>
-      <li><b>Nominatim (OpenStreetMap)</b>, place search: the name you type, unless it is in the list of cities included in
-      the page. If you press "Use my location" and allow it, it receives your coordinates rounded to two decimals (about
-      1 km), which are then also used to query earthquakes.</li>
-      <li><b>Esri</b>, background map: which map tiles are loaded, which reveals the area you are viewing. If it fails,
-      the <b>OpenStreetMap</b> map is used and receives the same.</li>
+      <li><b>EMSC (SeismicPortal) and USGS</b>, earthquake catalogues: the coordinates of the centre of the area, the radius, the dates
+      and the minimum magnitude. In Europe and the Mediterranean, EMSC is asked first; elsewhere, USGS. If one fails, the other is
+      tried. In the comparison with large distant earthquakes, USGS receives the region, the dates and the magnitude.</li>
+      <li><b>OpenStreetMap</b>, background map: which parts of the map are loaded, including when you move or zoom it. That shows the area you are viewing.</li>
+      <li><b>Nominatim (OpenStreetMap)</b>, place search: the name you type, if it is not in the page's own list. If you press
+      "Use my location" and allow it, it receives your coordinates rounded to two decimals, about 1 km.</li>
       <li><b>Google Fonts</b>, typefaces, <b>Cloudflare (cdnjs)</b>, map library, and <b>GitHub Pages</b>, hosting: they do
       not receive the area you search for.</li>
     </ul>
+    <p><b>"Live" is off when you open the page.</b> If you turn it on, the earthquake query repeats every 45 seconds, with the same
+    area and filters. It stops when you turn it off and pauses while the tab is hidden.</p>
+    <p><b>Your browser stores</b> the last area, the radius, the period, the magnitude, the list, map and group options, and the language if you
+    change it. They are there so the page remembers them next time, and are not sent to any server of mine. You can delete them from the
+    site data. Your browser may also keep temporary copies of the map and other files, as with any website.</p>
     <p>Some of these services may be outside the European Economic Area and apply their own privacy policies.</p>
-    <p><b>On your device</b>, the last area, the filters and the language are stored so they can be remembered next time.
-    You can delete them from the site data in your browser.</p>
     <p><b>If you write to me</b>, I use your email only to reply and fix errors, based on legitimate interest, and keep it for a maximum of
     90 days from the last reply. You can request access, rectification, erasure, restriction or portability of your data, or object to its use, at that same
     address, and complain to the <a href="https://www.aepd.es" target="_blank" rel="noopener">AEPD</a>, the Spanish data protection authority.</p>`
@@ -2070,8 +2072,8 @@ window.addEventListener('resize',()=>{
 });
 document.documentElement.lang=LANG;
 syncLangBtns();applyStatic();
-const prefs=loadPrefs();
-run().then(()=>{ if(prefs&&prefs.live)$('live').click(); });
+loadPrefs();
+run();          // «En directo» empieza siempre apagado
 </script>
 
 </body>
