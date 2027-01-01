@@ -190,6 +190,12 @@
   .method summary{ padding:12px 16px; cursor:pointer; color:var(--paper); font-size:14px; }
   .method p{ margin:0 0 8px; }
   .method p:last-child{ margin-bottom:0; }
+  .gls{ border-top:1px solid var(--line); }
+  .gls summary{ padding:12px 0; font-size:13px; }
+  .gls dl{ margin:0 0 12px; }
+  .gls dt{ color:var(--paper); }
+  .gls dd{ margin:0 0 9px; }
+  .gls p:last-child{ margin-bottom:12px; }
   #privacidad summary{ cursor:pointer; padding:13px 16px; font-family:var(--fd); font-size:17px; color:var(--paper); }
   #privacidad ul{ margin:6px 0 10px; padding-left:18px; } #privacidad p{ margin:0 0 10px; }
 
@@ -312,6 +318,71 @@
       <span id="upd"></span>
     </div>
   </div>
+
+  <!-- Glosario: fuera de #sharedCtrl para que también esté en la comparación histórica -->
+  <details class="panel method" id="glosario">
+    <summary data-en="What each figure means">Qué significa cada dato</summary>
+    <div class="note">
+      <p data-en="Have you seen a 2.5 on the map or a p on a chart and wondered what it tells you? Here is how to read the data. Try searching for your municipality with a 25 km radius and then with 50 km. If more earthquakes show up, you have looked at a larger area. To compare two periods, use the same radius and the same minimum magnitude.">¿Has visto un 2,5 en el mapa o una p en un gráfico y no sabes qué te dicen? Aquí tienes cómo leer los datos. Prueba a buscar tu municipio con un radio de 25 km y luego con uno de 50 km. Si salen más sismos, has mirado una zona más grande. Para comparar dos periodos, usa el mismo radio y la misma magnitud mínima.</p>
+      <details class="gls">
+        <summary data-en="Your search">Tu búsqueda</summary>
+        <dl>
+          <dt data-en="Municipality or city">Municipio o ciudad</dt><dd data-en="The point you are looking from.">Es el punto desde el que miras.</dd>
+          <dt data-en="Radius">Radio</dt><dd data-en="How far around that point you search.">Hasta dónde buscas alrededor de ese punto.</dd>
+          <dt data-en="Period">Periodo</dt><dd data-en="How far back in time you go.">Cuánto retrocedes en el tiempo.</dd>
+          <dt data-en="Minimum magnitude">Magnitud mínima</dt><dd data-en="The size from which you want to see records.">El tamaño a partir del cual quieres ver registros.</dd>
+          <dt data-en="Live">En directo</dt><dd data-en="Repeats that same search every 45 seconds.">Repite esa misma consulta cada 45 segundos.</dd>
+        </dl>
+      </details>
+      <details class="gls">
+        <summary data-en="Map and list">Mapa y lista</summary>
+        <dl>
+          <dt data-en="Magnitude">Magnitud</dt><dd data-en="The size of the earthquake.">El tamaño del sismo.</dd>
+          <dt data-en="Epicenter">Epicentro</dt><dd data-en="The point on the surface directly above where it started.">El punto de la superficie que queda encima de donde se originó.</dd>
+          <dt data-en="Depth">Profundidad</dt><dd data-en="How far below that point it happened.">Cuánto más abajo ocurrió.</dd>
+          <dt data-en="Distance">Distancia</dt><dd data-en="How far your chosen place is from the epicenter, along the surface.">Cuánto separa el lugar elegido del epicentro, en la superficie.</dd>
+          <dt data-en="Mean depth">Profundidad media</dt><dd data-en="Sums up the records that include a depth.">Resume los registros con profundidad disponible.</dd>
+          <dt data-en="Sort and hide">Ordenar y ocultar</dt><dd data-en="You can sort by date, magnitude or distance, and hide the smallest ones from the list.">Puedes ordenar por fecha, magnitud o cercanía, y ocultar los más pequeños de la lista.</dd>
+        </dl>
+      </details>
+      <details class="gls">
+        <summary data-en="Groups">Grupos</summary>
+        <dl>
+          <dt data-en="How they are made">Cómo se forman</dt><dd data-en="The site starts with the largest earthquake not yet assigned and gathers those within its radius. You can use a fixed radius or let it vary with magnitude.">La web empieza por el sismo más grande que aún no ha asignado y reúne los que caen dentro de su radio. Puedes usar un radio fijo o dejar que varíe según la magnitud.</dd>
+          <dt data-en="Extent (Extensión)">Extensión</dt><dd data-en="The greatest distance between the main earthquake and the later ones in the group.">La mayor distancia entre el sismo principal y los posteriores del grupo.</dd>
+          <dt data-en="Drift (Deriva)">Deriva</dt><dd data-en="Compares where the first and the last ones are concentrated.">Compara dónde se concentran los primeros y los últimos.</dd>
+          <dt data-en="Alignment (Alineación)">Alineación</dt><dd data-en="Shows whether the points are concentrated in one direction or along an axis.">Indica si los puntos se concentran en una dirección o a lo largo de un eje.</dd>
+        </dl>
+        <p data-en="These are clues for reading the map. On their own they do not identify a fault or how it broke.">Son pistas para leer el mapa. Por sí solas no identifican una falla ni cómo se rompió.</p>
+      </details>
+      <details class="gls">
+        <summary data-en="Pace and size">Ritmo y tamaño</summary>
+        <dl>
+          <dt data-en="Per day (Por día)">Por día</dt><dd data-en="The count divided by the days in that interval.">El recuento dividido por los días del tramo.</dd>
+          <dt data-en="Fitted pace (Ritmo ajustado)">Ritmo ajustado</dt><dd data-en="What the curve estimates for that moment.">Lo que estima la curva para ese momento.</dd>
+          <dt data-en="Exponent p (Exponente p)">Exponente p</dt><dd data-en="Shows how quickly the pace drops along the curve.">Indica lo deprisa que cae el ritmo en la curva.</dd>
+          <dt data-en="R²">R²</dt><dd data-en="Tells you how closely that curve matches the data used to draw it.">Dice cuánto se parece esa curva a los datos que se usaron para dibujarla.</dd>
+          <dt data-en="Mc">Mc</dt><dd data-en="An estimate of the size above which the catalog records earthquakes more consistently.">Una estimación del tamaño a partir del cual el catálogo recoge sismos con más regularidad.</dd>
+          <dt data-en="b-value">Valor b (b-value)</dt><dd data-en="Sums up how much the number of earthquakes falls as magnitude rises.">Resume cuánto disminuye el número de sismos al subir la magnitud.</dd>
+          <dt data-en="Background earthquakes (Sismos de fondo)">Sismos de fondo</dt><dd data-en="Those left after setting aside possible aftershocks for that calculation.">Los que quedan después de apartar las posibles réplicas para ese cálculo.</dd>
+          <dt data-en="Rate ≥ Mc (Tasa ≥ Mc)">Tasa ≥ Mc</dt><dd data-en="Background earthquakes of magnitude Mc or above, per day, over the period searched.">Los sismos de fondo de magnitud Mc o superior, por día, durante el periodo consultado.</dd>
+        </dl>
+      </details>
+      <details class="gls">
+        <summary data-en="Historical comparison">Comparación histórica</summary>
+        <dl>
+          <dt data-en="What you choose">Qué eliges</dt><dd data-en="The minimum magnitude of the distant earthquake, the region, the years and how long you look after each one.">La magnitud mínima del terremoto lejano, la región, los años y cuánto tiempo miras después de cada terremoto.</dd>
+          <dt data-en="Observed (Observado)">Observado</dt><dd data-en="Counts earthquakes of magnitude 4 or above in those windows.">Cuenta los sismos de magnitud 4 o superior en esas ventanas.</dd>
+          <dt data-en="Expected by chance (Esperado por azar)">Esperado por azar</dt><dd data-en="The average of 5,000 simulations with windows of the same length placed at random times.">El promedio de 5.000 simulaciones con ventanas de la misma duración colocadas en fechas al azar.</dd>
+          <dt data-en="Difference (Diferencia)">Diferencia</dt><dd data-en="How far the count is from that average, as a percentage.">Cuánto se separa el recuento del promedio, en porcentaje.</dd>
+          <dt data-en="z">z</dt><dd data-en="Expresses that gap in units of the spread of the simulations.">Expresa esa separación en unidades de la dispersión de las simulaciones.</dd>
+          <dt data-en="Percentiles (Percentil)">Percentiles</dt><dd data-en="Mark where the simulated counts fall.">Marcan dónde caen los recuentos simulados.</dd>
+          <dt data-en="p-value (p-valor)">Valor p (p-valor)</dt><dd data-en="Shows how unusual it would be to see a difference this extreme under that comparison.">Indica cuán raro sería observar una diferencia tan extrema bajo esa comparación.</dd>
+        </dl>
+        <p data-en="Happening close together in time does not prove that one earthquake caused another.">Una coincidencia en el tiempo no demuestra que un terremoto causara otro.</p>
+      </details>
+    </div>
+  </details>
 
   <p class="status" id="status" aria-live="polite" role="status">Listo.</p>
 
@@ -647,6 +718,7 @@ function applyStatic(){
 
 const KMD=111.195;
 const ROSE=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+const rumbo=r=>t(r,r.replace(/O/g,'W'));   // oeste es W en inglés
 const NCOL=['#e8542a','#d9a441','#6fb3c7','#8f7fb8','#5f8f6b','#c98a5e','#7fa8c9','#b87f9a'];
 
 function hav(a,b,c,d){
@@ -1436,15 +1508,15 @@ function renderMig(){
       <div class="panel"><div class="pad"><h2>Planta del grupo</h2>
         <p class="cnote">Vista cenital centrada en el principal (cruz). Color = momento.</p>
         ${grafico('q3',D.q3)}</div>
-        <div class="note">Direccional <b>${(n.R*100).toFixed(0)} %</b> · eje <b>${(n.R2*100).toFixed(0)} %</b>. ${dir?`Ruptura unilateral hacia el <b>${n.meanDir}</b>.`:bil?`Ruptura bilateral sobre eje <b>${axD}</b>.`:'Sin plano preferente evidente.'}</div></div>
+        <div class="note">Direccional <b>${(n.R*100).toFixed(0)} %</b> · eje <b>${(n.R2*100).toFixed(0)} %</b>. ${dir?`<span lang="${LANG}">${t('Concentración hacia una dirección','Concentrated in one direction')}: <b>${rumbo(n.meanDir)}</b>.</span>`:bil?`<span lang="${LANG}">${t('Alineación a lo largo de un eje','Aligned along an axis')}: <b>${rumbo(axD)}</b>.</span>`:`<span lang="${LANG}">${t('No se distingue una dirección ni un eje claros.','No clear direction or axis stands out.')}</span>`}</div></div>
       <div class="panel"><div class="pad"><h2>Profundidad vs tiempo</h2>
         <p class="cnote">Eje invertido: abajo es más profundo.</p>
         ${grafico('q2',D.q2)}</div>
-        <div class="note">Rango <b>${n.depthMin!==null?`${n.depthMin.toFixed(1)}–${n.depthMax.toFixed(1)} km`:'—'}</b>. Una franja estrecha sugiere un único plano activo.</div></div>
+        <div class="note">Rango <b>${n.depthMin!==null?`${n.depthMin.toFixed(1)}–${n.depthMax.toFixed(1)} km`:'—'}</b>. <span lang="${LANG}">${t('Si ves una franja estrecha, los sismos del grupo se han registrado a profundidades parecidas.','If you see a narrow band, the earthquakes in the group were recorded at similar depths.')}</span></div></div>
       <div class="panel"><div class="pad"><h2>Sección</h2>
         <p class="cnote">Corte vertical distancia/profundidad.</p>
         ${grafico('q4',D.q4)}</div>
-        <div class="note">Una nube dispersa en profundidad sugiere varios segmentos o errores de localización grandes.</div></div>
+        <div class="note"><span lang="${LANG}">${t('Si ves una nube de puntos, las profundidades registradas están dispersas. La precisión de las medidas puede influir en cómo se ve la gráfica.','If you see a cloud of points, the recorded depths are scattered. The precision of the measurements can affect how the chart looks.')}</span></div></div>
     </div>`;
   body.innerHTML=h;
   bindNsel();
