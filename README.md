@@ -2,7 +2,7 @@
 
 ¿Ha habido algún terremoto cerca? Preparé esta web para que puedas buscar una zona y ver qué sismos se han registrado, de dónde salen los datos y qué periodo estás mirando.
 
-Soy Julián Urrea. Mi formación es en ortopedia técnica y este es un proyecto personal de desarrollo y divulgación. Para consultar información sísmica oficial y avisos, dejo enlazados el [IGN](https://www.ign.es/web/ign/portal/sis-catalogo-terremotos) y [Protección Civil](https://www.proteccioncivil.es/).
+Soy Julián Urrea. Mi formación es en ortopedia técnica y este es un proyecto personal de desarrollo y divulgación. Para consultar información sísmica oficial y avisos, dejo enlazados el [Instituto Geográfico Nacional](https://www.ign.es/web/ign/portal/sis-catalogo-terremotos) y [Protección Civil](https://www.proteccioncivil.es/).
 
 **Web:** https://bionicablog.github.io/sismos/
 
@@ -53,7 +53,7 @@ Carga por CDN: Leaflet 1.9.4, Google Fonts (Barlow Condensed + IBM Plex Mono).
 
 El aviso de privacidad de la web explica qué recibe cada servicio.
 
-USGS es dominio público. EMSC es CC BY 4.0. OpenStreetMap, ODbL.
+Las condiciones de cada fuente están en [Licencias](#licencias).
 
 ### Municipios de España
 
@@ -116,14 +116,29 @@ en vez de inventar un teléfono.
 
 ---
 
-## Licencia
+## Licencias
 
-Código bajo [MIT](LICENSE). Úsalo, cámbialo, mejóralo — solo mantén la mención.
+### Código
+
+[MIT](LICENSE), © 2026 Julián Urrea Echeverry. Puedes usarlo, cambiarlo y compartirlo si mantienes el aviso de copyright y la licencia.
 
 Si reutilizas esto, agradezco una mención a Julián Urrea y un enlace a
 [bionicablog.github.io](https://bionicablog.github.io).
 
 Los textos divulgativos están bajo CC BY-NC-SA 4.0.
+
+### Datos, mapa y librerías de terceros
+
+La licencia MIT no los cubre. Cada uno mantiene sus condiciones:
+
+| Qué | Condiciones |
+|---|---|
+| Sismos de EMSC | [CC BY 4.0](https://www.seismicportal.eu/fdsn-wsevent.html). Hay que citar a EMSC. |
+| Sismos de USGS | [Política de créditos del USGS](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits). Sus datos propios son de dominio público; pide que se cite la fuente. |
+| Mapa de OpenStreetMap | Datos con licencia [ODbL](https://www.openstreetmap.org/copyright) y [condiciones de uso del servidor](https://operations.osmfoundation.org/policies/tiles/). El crédito debe verse en el mapa. |
+| Municipios del nomenclátor | Obra derivada de NGMEP CC-BY 4.0 [ign.es](https://www.ign.es/). |
+| Leaflet 1.9.4 | [BSD de dos cláusulas](https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE). |
+| Barlow Condensed e IBM Plex Mono | SIL Open Font License 1.1, servidas por Google Fonts. |
 
 ---
 
