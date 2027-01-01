@@ -2,7 +2,7 @@
 
 ¿Ha habido algún terremoto cerca? Preparé esta web para que puedas buscar una zona y ver qué sismos se han registrado, de dónde salen los datos y qué periodo estás mirando.
 
-Soy Julián Urrea. Mi formación es en ortopedia técnica y este es un proyecto personal de desarrollo y divulgación. Para consultar información sísmica oficial y avisos, dejo enlazados el [Instituto Geográfico Nacional](https://www.ign.es/web/ign/portal/sis-catalogo-terremotos) y [Protección Civil](https://www.proteccioncivil.es/).
+Soy Julián Urrea. Hice esta web como proyecto personal para entender mejor los datos de sismos registrados. No soy especialista en sismología. Si quieres saber más sobre mí, puedes ver mi [CV](https://bionicablog.github.io/cv/). Para consultar información sísmica oficial y avisos, dejo enlazados el [Instituto Geográfico Nacional](https://www.ign.es/web/ign/portal/sis-catalogo-terremotos) y [Protección Civil](https://www.proteccioncivil.es/).
 
 **Web:** https://bionicablog.github.io/sismos/
 

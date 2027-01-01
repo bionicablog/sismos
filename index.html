@@ -186,6 +186,10 @@
   .gdesc{ font-size:11px; color:var(--ink-dim); line-height:1.6; margin-top:9px; }
   .gdesc summary{ cursor:pointer; color:var(--paper); }
   .gdesc p{ margin:6px 0 0; }
+
+  .method summary{ padding:12px 16px; cursor:pointer; color:var(--paper); font-size:14px; }
+  .method p{ margin:0 0 8px; }
+  .method p:last-child{ margin-bottom:0; }
   #privacidad summary{ cursor:pointer; padding:13px 16px; font-family:var(--fd); font-size:17px; color:var(--paper); }
   #privacidad ul{ margin:6px 0 10px; padding-left:18px; } #privacidad p{ margin:0 0 10px; }
 
@@ -313,11 +317,24 @@
 
   <!-- ============ MÓDULO: RESUMEN (público general) ============ -->
   <section class="mod" id="m-sum" role="tabpanel" aria-labelledby="n-sum">
+    <details class="panel method" id="metodo-sum">
+      <summary data-en="What gets counted">Qué se cuenta</summary>
+      <div class="note">
+        <p data-en="The site queries EMSC or USGS and counts records within the selected radius, period and minimum magnitude. Changing a filter changes the count.">La web consulta EMSC o USGS y cuenta los registros de la zona que elegiste, dentro del radio y periodo indicados y desde la magnitud mínima seleccionada. Cambiar un filtro cambia el recuento.</p>
+        <p data-en="Zero means the query found no records matching those filters. Catalogs may take time to add an earthquake or miss the smallest events.">Un cero quiere decir que la consulta no encontró registros con esos filtros. Los catálogos pueden tardar en recoger un sismo o dejar fuera los más pequeños.</p>
+      </div>
+    </details>
     <div id="sumBody"></div>
   </section>
 
   <!-- ============ MÓDULO: MAPA ============ -->
   <section class="mod" id="m-map" role="tabpanel" aria-labelledby="n-map" hidden>
+    <details class="panel method" id="metodo-map">
+      <summary data-en="How to read the map and list">Cómo leer el mapa y la lista</summary>
+      <div class="note">
+        <p data-en="Each point marks the epicenter reported in the catalog. Distance is measured along the surface from your chosen place to the epicenter. Depth is shown separately.">Cada punto marca el epicentro que da el catálogo. La distancia se mide desde el lugar que elegiste hasta el epicentro, sobre la superficie. La profundidad se muestra aparte.</p>
+      </div>
+    </details>
     <div class="cards" id="mapStats" hidden></div>
     <div style="height:15px"></div>
     <div class="layout">
@@ -358,6 +375,13 @@
 
   <!-- ============ MÓDULO: NIDOS ============ -->
   <section class="mod" id="m-nest" role="tabpanel" aria-labelledby="n-nest" lang="es" hidden>
+    <details class="panel method" id="metodo-nest">
+      <summary data-en="How the groups are made">Cómo se forman los grupos</summary>
+      <div class="note">
+        <p data-en="The site starts with the largest earthquake and groups nearby events within the selected radius. It repeats this with the remaining events. Changing the radius can change the groups.">La web empieza por el sismo de mayor magnitud y reúne los que están cerca, dentro del radio indicado. Repite el proceso con los que quedan. Si cambias el radio, pueden cambiar los grupos.</p>
+        <p data-en="A group shows which earthquakes occurred near one another. On its own it does not establish that they share a fault or are aftershocks.">El grupo sirve para ver qué sismos ocurrieron cerca. Por sí solo no demuestra que compartan una falla ni que sean réplicas.</p>
+      </div>
+    </details>
     <div class="panel pad">
       <p class="intro" data-en="<b>Which earthquakes happened close together?</b> This puts nearby ones in the same group and shows each group separately. The radius is up to you, and changing it changes the groups."><b>¿Qué sismos han ocurrido cerca unos de otros?</b> Aquí se juntan los más próximos y se muestra cada grupo por separado. El radio lo eliges tú, y al cambiarlo cambian los grupos.</p>
       <div class="ctrl">
@@ -387,6 +411,14 @@
 
   <!-- ============ MÓDULO: ESTADÍSTICA ============ -->
   <section class="mod" id="m-fc" role="tabpanel" aria-labelledby="n-fc" lang="es" hidden>
+    <details class="panel method" id="metodo-fc">
+      <summary data-en="How pace and size are calculated">Cómo se calculan el ritmo y el tamaño</summary>
+      <div class="note">
+        <p data-en="Pace: the site starts from the largest earthquake. It counts later events and divides each interval’s total by the number of days in that interval. When there are enough data, it fits a curve to describe how the pace changed.">Ritmo: la web toma como referencia el sismo de mayor magnitud. Cuenta los que ocurrieron después y divide el total de cada tramo entre los días de ese tramo. Si hay suficientes datos, ajusta una curva para describir cómo cambió el ritmo.</p>
+        <p data-en="Size: the site compares counts above different magnitudes. For the statistical calculation it sets aside events that may belong to a sequence and estimates the size above which the catalog records earthquakes more consistently.">Tamaño: la web compara cuántos sismos hay a partir de distintas magnitudes. Para el cálculo estadístico separa los que podrían pertenecer a una secuencia y estima a partir de qué tamaño el catálogo registra los sismos con más regularidad.</p>
+        <p data-en="With too few data there may be no result. These figures describe what was recorded and are not used here to predict earthquakes.">Con pocos datos puede que no salga un resultado. Estas cifras describen lo registrado y no se usan aquí para predecir terremotos.</p>
+      </div>
+    </details>
     <div class="panel pad">
       <p class="intro" style="margin:0" data-en="<b>How often have they happened, and how large were they?</b> This counts the earthquakes already recorded in the area and period you chose. It does not work out how many will come, or when."><b>¿Cada cuánto han ocurrido y de qué tamaño han sido?</b> Aquí se cuentan los sismos ya registrados en la zona y el periodo que has elegido. No calcula cuántos habrá ni cuándo.</p>
     </div>
@@ -401,6 +433,13 @@
 
   <!-- ============ MÓDULO: COMPARACIÓN CON GRANDES TERREMOTOS LEJANOS ============ -->
   <section class="mod" id="m-cor" role="tabpanel" aria-label="Comparación con grandes terremotos lejanos" lang="es" hidden>
+    <details class="panel method" id="metodo-cor">
+      <summary data-en="How the comparison works">Cómo se hace la comparación</summary>
+      <div class="note">
+        <p data-en="The site counts earthquakes recorded in the region within the time you chose after each large distant earthquake. It compares that count with 5,000 simulations that place windows of the same length at random times.">La web cuenta los sismos registrados en la región durante el tiempo que elegiste después de cada gran terremoto lejano. Compara ese recuento con 5.000 simulaciones que colocan ventanas de la misma duración en fechas al azar.</p>
+        <p data-en="Events happening close together in time are not enough to establish that one caused the other.">Que dos cosas coincidan en el tiempo no basta para saber si una causó la otra.</p>
+      </div>
+    </details>
     <div class="only-es-note flag" style="margin-bottom:14px" lang="en" hidden>The results below are only in Spanish for now.</div>
     <div class="panel pad">
       <p class="intro" data-en="<b>After a large distant earthquake, were more recorded here?</b> This downloads past earthquakes from USGS, counts those in the region over the following hours or days, and compares that number with randomly chosen dates. Happening at the same time does not prove that one caused the other."><b>Tras un gran terremoto lejano, ¿se han registrado más aquí?</b> Se descargan del USGS terremotos ya ocurridos, se cuentan los de la región en las horas o días siguientes y se compara ese número con fechas elegidas al azar. Que coincidan en el tiempo no demuestra que uno cause el otro.</p>
@@ -425,8 +464,8 @@
   <div class="panel" id="contacto">
     <div class="pad">
       <h2 id="cttl">Quién hace esta web</h2>
-      <p class="intro" id="cintro">Soy Julián Urrea. Mi formación es en ortopedia técnica y este es un proyecto personal
-      de desarrollo y divulgación. Los métodos de cálculo son conocidos; la programación es mía y puede tener fallos.<br><br>
+      <p class="intro" id="cintro">Soy Julián Urrea. Hice esta web como proyecto personal para entender mejor los datos de sismos registrados.
+      No soy especialista en sismología. Si quieres saber más sobre mí, puedes ver mi <a href="https://bionicablog.github.io/cv/">CV</a>.<br><br>
       <b>Para información sísmica oficial y avisos</b>, consulta el
       <a href="https://www.ign.es/web/ign/portal/sis-catalogo-terremotos" target="_blank" rel="noopener">IGN</a> y
       <a href="https://www.proteccioncivil.es/" target="_blank" rel="noopener">Protección Civil</a>. En una emergencia en España, llama al 112.</p>
@@ -2074,8 +2113,8 @@ const ES_={cttl:$('cttl').innerHTML,cintro:$('cintro').innerHTML,ctpre:$('ctpre'
 const MAILTO='<a href="mailto:loquenadieteexplica.blog@gmail.com">loquenadieteexplica.blog@gmail.com</a>';
 const EN_={
   cttl:'Who makes this site',
-  cintro:`I'm Julián Urrea. I trained in orthotics and prosthetics, and this is a personal project in web development and
-    outreach. The calculation methods are well known; the code is mine and may have mistakes.<br><br>
+  cintro:`I'm Julián Urrea. I built this site as a personal project to make sense of recorded earthquake data.
+    I'm not a seismologist. If you'd like to know more about me, see my <a href="https://bionicablog.github.io/cv/">CV</a>.<br><br>
     <b>For official earthquake information and warnings in Spain</b>, check
     <a href="https://www.ign.es/web/ign/portal/sis-catalogo-terremotos" target="_blank" rel="noopener">IGN</a> and
     <a href="https://www.proteccioncivil.es/" target="_blank" rel="noopener">Protección Civil</a>. In an emergency in Spain, call 112.`,
