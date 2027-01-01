@@ -396,7 +396,7 @@
             <option value="3" selected>3 km</option><option value="5">5 km</option>
             <option value="10">10 km</option><option value="20">20 km</option>
           </select>
-          <div class="hint" data-en="Groups closer than twice this radius are merged.">Los grupos a menos del doble de este radio se juntan.</div>
+          <div class="hint" data-en="The radius is measured from the largest earthquake in each group.">El radio se mide desde el sismo de mayor magnitud de cada grupo.</div>
         </div>
       </div>
     </div>
@@ -436,7 +436,7 @@
     <details class="panel method" id="metodo-cor">
       <summary data-en="How the comparison works">Cómo se hace la comparación</summary>
       <div class="note">
-        <p data-en="The site counts earthquakes recorded in the region within the time you chose after each large distant earthquake. It compares that count with 5,000 simulations that place windows of the same length at random times.">La web cuenta los sismos registrados en la región durante el tiempo que elegiste después de cada gran terremoto lejano. Compara ese recuento con 5.000 simulaciones que colocan ventanas de la misma duración en fechas al azar.</p>
+        <p data-en="The site counts earthquakes recorded in the region within the time you chose after each large distant earthquake. It compares that count with 5,000 simulations that place windows of the same length at random times. In the chosen region, only earthquakes of magnitude 4 or above are counted.">La web cuenta los sismos registrados en la región durante el tiempo que elegiste después de cada gran terremoto lejano. Compara ese recuento con 5.000 simulaciones que colocan ventanas de la misma duración en fechas al azar. En la región elegida solo se cuentan los sismos de magnitud 4 o superior.</p>
         <p data-en="Events happening close together in time are not enough to establish that one caused the other.">Que dos cosas coincidan en el tiempo no basta para saber si una causó la otra.</p>
       </div>
     </details>
@@ -1364,8 +1364,7 @@ function renderNests(){
     Las barras muestran el reparto temporal del grupo, de antiguo a reciente.
     <br><br><b>El ritmo es por grupo.</b> Cada foco tiene su propio ajuste de Omori, hecho con sus datos y no con los
     del vecino. Describe lo registrado hasta ahora: no indica cuándo terminará la actividad.
-    <br><br><b>El radio lo decide todo.</b> Focos separados por menos del doble del radio se fusionan. En la Vega de
-    Granada, Alhendín y Gójar distan unos 2 km: con radio de 10 km saldría un solo grupo y hacen falta 1–2 km para separarlos.
+    <br><br><span lang="${LANG}">${t('Si cambias el radio, puede cambiar qué sismos quedan en cada grupo.','Changing the radius can change which earthquakes fall in each group.')}</span>
   </div></div>`;
   body.innerHTML=h;
   body.querySelectorAll('.nest').forEach(el=>el.addEventListener('click',()=>{
