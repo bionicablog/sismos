@@ -134,11 +134,13 @@ La licencia MIT no los cubre. Cada uno mantiene sus condiciones:
 | Qué | Condiciones |
 |---|---|
 | Sismos de EMSC | [CC BY 4.0](https://www.seismicportal.eu/fdsn-wsevent.html). Hay que citar a EMSC. |
-| Sismos de USGS | [Política de créditos del USGS](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits). Sus datos propios son de dominio público; pide que se cite la fuente. |
+| Sismos consultados a través del USGS | Proceden de varias redes. Mira la nota bajo esta tabla. |
 | Mapa de OpenStreetMap | Datos con licencia [ODbL](https://www.openstreetmap.org/copyright) y [condiciones de uso del servidor](https://operations.osmfoundation.org/policies/tiles/). El crédito debe verse en el mapa. |
 | Municipios del nomenclátor | Obra derivada de NGMEP CC-BY 4.0 [ign.es](https://www.ign.es/). |
 | Leaflet 1.9.4 | [BSD de dos cláusulas](https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE). |
 | Barlow Condensed e IBM Plex Mono | SIL Open Font License 1.1, servidas por Google Fonts. |
+
+Los datos consultados a través del USGS proceden del catálogo ANSS ComCat, que reúne registros del USGS y de otras redes sísmicas. Consulta [el catálogo](https://earthquake.usgs.gov/data/comcat/) para ver la procedencia de los registros y la [política de créditos del USGS](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits) para sus condiciones de reutilización.
 
 ---
 
