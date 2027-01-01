@@ -1171,7 +1171,7 @@ function renderMap(fresh){
     const row=document.createElement('div');
     row.className='q'+(isNew?' new':'');
     row.innerHTML=`<div class="m" style="background:${col}">${e.mag.toFixed(1)}</div>
-      <div><div class="p">${e.place}${isNew?'<span class="nb">${t('nuevo','new')}</span>':''}</div>
+      <div><div class="p">${e.place}${isNew?`<span class="nb">${t('nuevo','new')}</span>`:''}</div>
       <div class="mt">${t('Prof.','Depth')} ${isFinite(e.depth)?e.depth.toFixed(1):'—'} km${d!==null?t(` · a ${d.toFixed(0)} km`,` · ${d.toFixed(0)} km away`):''}</div></div>
       <div class="w">${fmtRel(e.time)}<br><span style="opacity:.6">${fmtD(e.time)}</span></div>`;
     const mk=L.circleMarker([e.lat,e.lon],{radius:3+e.mag*2,color:col,weight:isNew?3:1,
@@ -1607,7 +1607,7 @@ function renderSummary(){
         `Fuente oficial para tu zona: <a href="${R.url}" target="_blank" rel="noopener">${R.urlN}</a>.
          Sigue siempre las indicaciones de ${R.org} por delante de esta página.`,
         `Official source for your area: <a href="${R.url}" target="_blank" rel="noopener">${R.urlN}</a>.
-         Always follow ${R.org} before this page.`)}</div>
+         Always follow official advice before this page.`)}</div>
     </div>`;
 
   if(c.code==='none'){
