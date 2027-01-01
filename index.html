@@ -1,0 +1,2245 @@
+<!DOCTYPE html>
+<!--
+  ═══════════════════════════════════════════════════════════
+  SUITE SÍSMICA · v1.2 · diciembre 2026
+  Julián Urrea · Granada
+  Licencia MIT — úsalo, cámbialo, mejóralo. Solo mantén la mención.
+  Código: github.com/bionicablog/sismos
+  ═══════════════════════════════════════════════════════════
+
+  Esto empezó una madrugada de agosto de 2026, cuando la casa se movió
+  y me di cuenta de que no entendía nada de lo que estaba pasando.
+
+  Podía haberme quedado con lo que se decía por ahí. Pero prefiero
+  mirar los datos. Siempre ha sido así: si algo se mueve, quiero saber
+  por qué, qué se puede medir y qué se puede aprender de ello.
+
+  Los métodos que hay aquí son públicos y llevan décadas contrastados
+  — Omori, Gutenberg-Richter, Gardner-Knopoff. No los he inventado yo.
+  La implementación sí es mía, y ahí es donde puede haber errores.
+
+  No soy sismólogo. Soy alguien con la costumbre de no quedarse con la
+  duda. Si has abierto esto y ves algo mal, escríbeme. No busco
+  validación: busco que esté bien hecho.
+-->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suite Sísmica · Mapa, nidos, pronóstico y alerta</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#10120f; --panel:#171a16; --panel-2:#1d211c; --line:#2b2f28;
+    --ink:#eae7dd; --ink-dim:#9a9d92; --paper:#d8d4c4;
+    --alert:#e8542a; --alert2:#c23b1a; --amber:#d9a441; --safe:#5f8f6b;
+    --cyan:#6fb3c7; --violet:#8f7fb8;
+    --fd:'Barlow Condensed',sans-serif; --fm:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box;} html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--fm); min-height:100vh;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:28px 28px; background-position:-1px -1px;
+  }
+  header{ padding:20px 18px 0; border-bottom:1px solid var(--line); background:linear-gradient(180deg,rgba(23,26,22,.96),rgba(23,26,22,.7)); }
+  .brand{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  h1{ font-family:var(--fd); font-weight:700; font-size:clamp(24px,5vw,36px); margin:0; color:var(--paper); line-height:1; letter-spacing:.01em; }
+  .brand .tag{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--cyan); }
+  /* Selector de módulo */
+  .nav{ display:flex; gap:0; overflow-x:auto; scrollbar-width:none; }
+  .nav::-webkit-scrollbar{ display:none; }
+  .nav button{
+    flex:0 0 auto; background:none; border:none; border-bottom:2px solid transparent;
+    color:var(--ink-dim); font-family:var(--fd); font-size:15px; letter-spacing:.05em;
+    text-transform:uppercase; padding:10px 14px; cursor:pointer; line-height:1.15; white-space:nowrap;
+    transition:color .15s,border-color .15s;
+  }
+  .nav button .ns{ display:block; font-family:var(--fm); font-size:9px; letter-spacing:.02em; text-transform:none; color:var(--ink-dim); margin-top:3px; font-weight:400; }
+  .nav button:hover{ color:var(--ink); }
+  .nav button[aria-selected="true"]{ color:var(--paper); border-bottom-color:var(--alert); }
+  .nav button[aria-selected="true"] .ns{ color:var(--amber); }
+  .nav button:focus-visible{ outline:2px solid var(--paper); outline-offset:-2px; }
+
+  main{ max-width:1120px; margin:0 auto; padding:16px 18px 70px; }
+  .panel{ background:var(--panel); border:1px solid var(--line); border-radius:2px; margin-bottom:15px; }
+  .pad{ padding:14px 16px; }
+  h2{ font-family:var(--fd); font-size:17px; text-transform:uppercase; letter-spacing:.04em; color:var(--paper); margin:0 0 3px; }
+  h3{ font-family:var(--fd); font-size:15px; text-transform:uppercase; letter-spacing:.04em; color:var(--paper); margin:0 0 8px; }
+  .intro{ font-size:12px; color:var(--ink-dim); line-height:1.6; margin:0 0 12px; }
+  .intro b{ color:var(--ink); }
+
+  .ctrl{ display:grid; grid-template-columns:repeat(auto-fit,minmax(122px,1fr)); gap:11px; align-items:end; }
+  label{ display:block; font-family:var(--fd); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-dim); margin-bottom:5px; }
+  .hint{ font-size:9.5px; color:var(--ink-dim); margin-top:4px; line-height:1.4; }
+  select,input[type=text]{ width:100%; background:var(--bg); border:1px solid var(--line); color:var(--ink); padding:8px 9px; font-family:var(--fm); font-size:12.5px; border-radius:2px; }
+  select:focus,input:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+  input[type=range]{ width:100%; accent-color:var(--amber); }
+  .btn{ background:var(--alert); color:#12120e; border:none; padding:9px 13px; font-family:var(--fd); font-weight:700; font-size:14.5px; letter-spacing:.03em; text-transform:uppercase; cursor:pointer; border-radius:2px; width:100%; }
+  .btn:hover{ background:var(--alert2); } .btn:disabled{ background:var(--line); color:var(--ink-dim); cursor:progress; }
+  .btn-s{ background:var(--panel-2); color:var(--ink); border:1px solid var(--line); padding:7px 11px; font-family:var(--fd); font-size:13px; letter-spacing:.04em; text-transform:uppercase; cursor:pointer; border-radius:2px; }
+  .btn-s:hover{ border-color:var(--amber); color:var(--amber); }
+  .live{ background:transparent; color:var(--ink); border:1px solid var(--line); padding:7px 12px; font-family:var(--fd); font-weight:600; font-size:13.5px; letter-spacing:.04em; text-transform:uppercase; cursor:pointer; border-radius:2px; display:inline-flex; align-items:center; gap:7px; }
+  .live:hover{ border-color:var(--alert); }
+  .live .bulb{ width:8px;height:8px;border-radius:50%;background:var(--ink-dim);flex:none; }
+  .live.on{ border-color:var(--alert); color:var(--paper); }
+  .live.on .bulb{ background:var(--alert); animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(232,84,42,.55);} 50%{opacity:.65;box-shadow:0 0 0 6px rgba(232,84,42,0);} }
+  .bar{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:0 16px 13px; }
+  #upd{ font-size:10.5px; color:var(--ink-dim); }
+  .status{ font-size:11.5px; color:var(--ink-dim); padding:0 2px 13px; }
+  .status.error{ color:var(--alert); }
+
+  .cards{ display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); }
+  .cell{ background:var(--panel); padding:11px; }
+  .k{ font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-dim); }
+  .v{ font-family:var(--fd); font-size:22px; font-weight:700; color:var(--paper); margin-top:2px; line-height:1.15; }
+  .v small{ font-family:var(--fm); font-size:9.5px; font-weight:400; color:var(--ink-dim); display:block; margin-top:2px; letter-spacing:0; }
+
+  #map,#mapE{ height:380px; width:100%; border-radius:2px; border:1px solid var(--line); }
+  .leaflet-container{ background:var(--bg)!important; }
+  .leaflet-popup-content-wrapper,.leaflet-popup-tip{ background:var(--panel-2); color:var(--ink); border-radius:2px; }
+  .leaflet-popup-content{ font-family:var(--fm); font-size:11.5px; }
+  .maptools{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 16px; border-top:1px solid var(--line); }
+  .maptools .sp{ font-size:10.5px; color:var(--ink-dim); }
+
+  .layout{ display:grid; grid-template-columns:1fr; gap:15px; }
+  @media(min-width:900px){ .layout{ grid-template-columns:1.35fr 1fr; } }
+  .lhead{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:11px 14px; border-bottom:1px solid var(--line); }
+  .lhead h2{ margin:0; } .lhead select{ width:auto; padding:4px 6px; font-size:11px; }
+  #list{ max-height:420px; overflow-y:auto; }
+  .q{ display:grid; grid-template-columns:auto 1fr auto; gap:11px; align-items:center; padding:9px 14px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .q:hover{ background:var(--panel-2); }
+  .q .m{ font-family:var(--fd); font-weight:700; font-size:17px; min-width:42px; text-align:center; padding:3px 5px; border-radius:2px; color:#12120e; }
+  .q .p{ font-size:12px; color:var(--paper); }
+  .q .mt{ font-size:10px; color:var(--ink-dim); margin-top:2px; }
+  .q .w{ font-size:10px; color:var(--ink-dim); text-align:right; }
+  .q.new{ animation:flash 2.4s ease-out; }
+  @keyframes flash{ 0%{background:rgba(232,84,42,.28);} 100%{background:transparent;} }
+  .nb{ display:inline-block; font-family:var(--fd); font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; background:var(--alert); color:#12120e; padding:1px 5px; border-radius:2px; margin-left:5px; }
+
+  .nest{ border:1px solid var(--line); border-left-width:4px; border-radius:2px; margin-bottom:9px; background:var(--panel-2); cursor:pointer; }
+  .nest:hover{ border-color:var(--amber); } .nest.sel{ outline:1px solid var(--amber); }
+  .nh{ display:flex; gap:11px; align-items:center; padding:11px 13px; }
+  .nm{ font-family:var(--fd); font-weight:700; font-size:20px; min-width:48px; text-align:center; padding:4px 5px; border-radius:2px; color:#12120e; }
+  .nbody{ flex:1; min-width:0; }
+  .nt{ font-size:12.5px; color:var(--paper); }
+  .nmeta{ font-size:10.5px; color:var(--ink-dim); margin-top:3px; line-height:1.5; }
+  .nst{ font-family:var(--fd); font-size:11.5px; letter-spacing:.05em; text-transform:uppercase; padding:3px 7px; border-radius:2px; white-space:nowrap; }
+  .st-a{ background:rgba(232,84,42,.16); color:var(--alert); }
+  .st-d{ background:rgba(217,164,65,.14); color:var(--amber); }
+  .st-x{ background:rgba(95,143,107,.16); color:var(--safe); }
+  .st-i{ background:rgba(154,157,146,.13); color:var(--ink-dim); }
+  .nbars{ display:flex; gap:2px; padding:0 13px 11px; }
+  .nbars i{ flex:1; height:4px; border-radius:1px; background:var(--line); }
+
+  table{ width:100%; border-collapse:collapse; font-size:12px; }
+  th,td{ text-align:left; padding:8px 13px; border-bottom:1px solid var(--line); }
+  th{ font-family:var(--fd); font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-dim); font-weight:600; }
+  td.n{ font-variant-numeric:tabular-nums; }
+  .pbar{ height:6px; background:var(--panel-2); border-radius:1px; overflow:hidden; }
+  .pbar i{ display:block; height:100%; background:var(--amber); }
+  .pbar i.hi{ background:var(--alert); } .pbar i.lo{ background:var(--safe); }
+
+  .grid2{ display:grid; grid-template-columns:1fr; gap:15px; }
+  @media(min-width:860px){ .grid2{ grid-template-columns:1fr 1fr; } }
+  canvas{ width:100%; height:215px; display:block; }
+  .cnote{ font-size:10.5px; color:var(--ink-dim); margin:0 0 9px; line-height:1.5; }
+  .note{ font-size:11px; color:var(--ink-dim); line-height:1.6; padding:11px 16px; border-top:1px solid var(--line); }
+  .note b{ color:var(--ink); }
+  .flag{ border-left:3px solid var(--amber); padding:11px 14px; font-size:11.5px; line-height:1.6; background:var(--panel-2); }
+  .flag.bad{ border-left-color:var(--alert); } .flag b{ color:var(--paper); }
+  .warnbox{ border-left:2px solid var(--alert); padding:8px 0 8px 11px; font-size:11px; color:var(--ink); line-height:1.55; margin-top:11px; }
+  .warnbox b{ color:var(--alert); }
+  .legend{ display:flex; gap:12px; flex-wrap:wrap; font-size:10px; color:var(--ink-dim); margin-bottom:8px; }
+  .legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .sw{ width:19px; height:8px; border-radius:1px; display:inline-block; }
+  .empty{ padding:30px 16px; text-align:center; color:var(--ink-dim); font-size:12.5px; line-height:1.7; }
+  .tabs2{ display:flex; border-bottom:1px solid var(--line); margin-bottom:14px; }
+  .tabs2 button{ flex:1 1 0; min-width:0; background:none; border:none; border-bottom:2px solid transparent; color:var(--ink-dim); font-family:var(--fd); font-size:14px; letter-spacing:.04em; text-transform:uppercase; padding:9px 6px; cursor:pointer; line-height:1.2; }
+  .tabs2 button .ns{ display:block; font-family:var(--fm); font-size:9px; text-transform:none; letter-spacing:0; margin-top:2px; }
+  .tabs2 button[aria-selected="true"]{ color:var(--paper); border-bottom-color:var(--alert); }
+  .tabs2 button[aria-selected="true"] .ns{ color:var(--amber); }
+  .mod[hidden],.sub[hidden]{ display:none; }
+  .log{ font-size:11px; color:var(--ink-dim); line-height:1.7; max-height:140px; overflow-y:auto; padding:11px 16px; }
+  .log .ok{ color:var(--safe); } .log .er{ color:var(--alert); }
+  .verdict{ padding:15px 16px; font-size:12.5px; line-height:1.65; border-left:3px solid var(--line); }
+  .verdict h3{ font-size:19px; margin:0 0 7px; }
+  .verdict.good{ border-left-color:var(--safe); } .verdict.bad{ border-left-color:var(--alert); }
+  footer{ max-width:1120px; margin:0 auto; padding:0 18px 40px; color:var(--ink-dim); font-size:10.5px; line-height:1.6; }
+  footer a{ color:var(--amber); }
+
+  /* ---- Barra inferior (móvil) ----
+     Cinco pestañas en scroll horizontal no daban ninguna pista de que
+     hubiera más a la derecha. Esto lo enseña todo de golpe. ---- */
+  .tabbar{
+    position:fixed; left:0; right:0; bottom:0; z-index:900;
+    display:none; background:rgba(20,23,19,.97);
+    border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom,0);
+    backdrop-filter:blur(8px);
+  }
+  .tabbar .row{ display:flex; }
+  .tabbar button{
+    flex:1 1 0; min-width:0; background:none; border:none; cursor:pointer;
+    padding:8px 2px 7px; color:var(--ink-dim);
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    font-family:var(--fd); font-size:10.5px; letter-spacing:.04em;
+    text-transform:uppercase; transition:color .15s;
+    border-top:2px solid transparent; margin-top:-1px;
+  }
+  .tabbar button svg{ width:21px; height:21px; stroke:currentColor; fill:none;
+    stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .tabbar button[aria-selected="true"]{ color:var(--alert); border-top-color:var(--alert); }
+  .tabbar button:focus-visible{ outline:2px solid var(--paper); outline-offset:-3px; }
+  @media(max-width:820px){
+    .tabbar{ display:block; }
+    .nav{ display:none; }
+    main{ padding-bottom:86px; }        /* que la barra no tape el final */
+    footer{ padding-bottom:96px; }
+  }
+
+  /* ---- Selector de idioma ---- */
+  .langsel{ display:flex; gap:4px; margin-left:auto; }
+  .langsel button{
+    background:none; border:1px solid var(--line); color:var(--ink-dim);
+    font-family:var(--fm); font-size:11px; padding:3px 8px; border-radius:2px;
+    cursor:pointer; transition:border-color .15s,color .15s;
+  }
+  .langsel button[aria-pressed="true"]{ border-color:var(--amber); color:var(--paper); }
+  #langNote{ font-size:11px; line-height:1.55; }
+
+  /* ---- Arreglos de lectura en vertical ---- */
+  @media(max-width:640px){
+    .tblwrap{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    .tblwrap table{ min-width:420px; }
+    th,td{ padding:7px 10px; font-size:11.5px; }
+    .cards{ grid-template-columns:repeat(2,1fr); }
+    .cell{ padding:10px; } .v{ font-size:19px; }
+    canvas{ height:250px; }             /* más alto: la pantalla es vertical */
+    .pad{ padding:13px 14px; }
+  }
+  ::-webkit-scrollbar{ width:8px; height:8px; } ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:4px; }
+  @media (prefers-reduced-motion:reduce){ .live.on .bulb{animation:none;} .q.new{animation:none;border-left:3px solid var(--alert);} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Suite Sísmica</h1>
+    <span class="tag">datos en vivo · EMSC / USGS</span>
+    <div class="langsel">
+      <button id="lang-es" aria-pressed="true" title="Español">ES</button>
+      <button id="lang-en" aria-pressed="false" title="English">EN</button>
+    </div>
+  </div>
+  <div id="langNote" class="warnbox" style="margin:0 0 12px;border-left-color:var(--cyan)" hidden>
+    <b style="color:var(--cyan)">Partial translation.</b> The overview and safety sections are in English.
+    The technical modules — forecast, nests, correlation — are still in Spanish. They're the parts only a
+    handful of people read, and I'd rather translate them well than fast.
+    <br>This English version is written by the author, who is not a native speaker.
+    If something reads wrong — especially in the safety section — please tell me.
+  </div>
+  <nav class="nav" role="tablist">
+    <button role="tab" id="n-sum" aria-controls="m-sum" aria-selected="true"><span data-i18n="nav.sum">Resumen</span><span class="ns" data-i18n="nav.sum.s">qué pasa y qué hacer</span></button>
+    <button role="tab" id="n-map" aria-controls="m-map" aria-selected="false"><span data-i18n="nav.map">Mapa</span><span class="ns" data-i18n="nav.map.s">catálogo en vivo</span></button>
+    <button role="tab" id="n-nest" aria-controls="m-nest" aria-selected="false"><span data-i18n="nav.nest">Nidos</span><span class="ns" data-i18n="nav.nest.s">focos y su tendencia</span></button>
+    <button role="tab" id="n-fc" aria-controls="m-fc" aria-selected="false"><span data-i18n="nav.fc">Pronóstico</span><span class="ns" data-i18n="nav.fc.s">Omori · G-R · Poisson</span></button>
+    <button role="tab" id="n-eew" aria-controls="m-eew" aria-selected="false"><span data-i18n="nav.eew">Alerta</span><span class="ns" data-i18n="nav.eew.s">simulador de ondas</span></button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- Controles compartidos por Mapa / Nidos / Pronóstico -->
+  <div class="panel" id="sharedCtrl">
+    <div class="pad">
+      <div class="ctrl">
+        <div>
+          <label for="loc">Zona</label>
+          <div style="display:flex;gap:5px;">
+            <input list="ciu" id="loc" type="text" value="Granada" placeholder="Cualquier ciudad" style="flex:1;min-width:0;">
+            <button id="geo" class="btn-s" title="Usar mi ubicación" aria-label="Usar mi ubicación">◎</button>
+          </div>
+          <datalist id="ciu"></datalist>
+        </div>
+        <div>
+          <label for="rad">Radio</label>
+          <select id="rad"><option value="25">25 km</option><option value="50" selected>50 km</option><option value="100">100 km</option><option value="200">200 km</option></select>
+        </div>
+        <div>
+          <label for="per">Periodo</label>
+          <select id="per"><option value="7">7 días</option><option value="14" selected>14 días</option><option value="30">30 días</option><option value="90">90 días</option><option value="365">1 año</option></select>
+        </div>
+        <div>
+          <label for="mag">Magnitud mín.</label>
+          <select id="mag"><option value="0" selected>Cualquiera</option><option value="2">≥ 2</option><option value="3">≥ 3</option><option value="4">≥ 4</option></select>
+        </div>
+        <div><button id="run" class="btn">Consultar</button></div>
+      </div>
+    </div>
+    <div class="bar">
+      <button id="live" class="live" aria-pressed="false"><span class="bulb" aria-hidden="true"></span>En directo</button>
+      <span id="upd"></span>
+    </div>
+  </div>
+
+  <p class="status" id="status" aria-live="polite" role="status">Listo.</p>
+
+  <!-- ============ MÓDULO: RESUMEN (público general) ============ -->
+  <section class="mod" id="m-sum" role="tabpanel" aria-labelledby="n-sum">
+    <div id="sumBody"></div>
+  </section>
+
+  <!-- ============ MÓDULO: MAPA ============ -->
+  <section class="mod" id="m-map" role="tabpanel" aria-labelledby="n-map" hidden>
+    <div class="cards" id="mapStats" hidden></div>
+    <div style="height:15px"></div>
+    <div class="layout">
+      <div class="panel">
+        <div id="map"></div>
+        <div class="maptools">
+          <button id="zReset" class="btn-s">Restablecer vista</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;margin:0;text-transform:none;font-family:var(--fm);font-size:11px;letter-spacing:0;color:var(--ink-dim);cursor:pointer">
+            <input type="checkbox" id="zLock" checked style="width:auto;accent-color:var(--amber)"> Mantener zoom al seleccionar
+          </label>
+          <span class="sp" id="zInfo" style="margin-left:4px"></span>
+        </div>
+        <div class="note" id="verNote"></div>
+      </div>
+      <div class="panel">
+        <div class="lhead">
+          <h2>Registro</h2>
+          <div style="display:flex;gap:7px;align-items:center">
+            <span id="count" style="font-size:11px;color:var(--ink-dim)"></span>
+            <select id="orden" title="Ordenar">
+              <option value="time">Recientes</option>
+              <option value="mag">Magnitud</option>
+              <option value="dist">Cercanía</option>
+            </select>
+            <select id="verMag" title="Mostrar solo a partir de">
+              <option value="0" selected>Ver: todos</option>
+              <option value="2">Ver: M ≥ 2</option>
+              <option value="2.5">Ver: M ≥ 2,5</option>
+              <option value="3">Ver: M ≥ 3</option>
+              <option value="4">Ver: M ≥ 4</option>
+            </select>
+          </div>
+        </div>
+        <div id="list"><div class="empty">Sin datos todavía.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MÓDULO: NIDOS ============ -->
+  <section class="mod" id="m-nest" role="tabpanel" aria-labelledby="n-nest" hidden>
+    <div class="panel pad">
+      <div class="ctrl">
+        <div>
+          <label for="nmode">Radio del nido</label>
+          <select id="nmode"><option value="fixed" selected>Fijo</option><option value="scaled">Escalado con magnitud</option></select>
+        </div>
+        <div id="nrWrap">
+          <label for="nestR">Radio fijo</label>
+          <select id="nestR">
+            <option value="1">1 km</option><option value="2">2 km</option>
+            <option value="3" selected>3 km</option><option value="5">5 km</option>
+            <option value="10">10 km</option><option value="20">20 km</option>
+          </select>
+          <div class="hint">Focos a menos de 2× este radio se fusionan.</div>
+        </div>
+      </div>
+    </div>
+    <div class="only-es-note flag" style="margin-bottom:14px" hidden>This section is only available in Spanish for now.</div>
+    <div class="tabs2" role="tablist">
+      <button role="tab" id="s-list" aria-controls="sp-list" aria-selected="true">Focos<span class="ns">estado y tendencia</span></button>
+      <button role="tab" id="s-geo" aria-controls="sp-geo" aria-selected="false">Geometría<span class="ns">migración del nido</span></button>
+    </div>
+    <div class="sub" id="sp-list" role="tabpanel"><div id="nestBody"></div></div>
+    <div class="sub" id="sp-geo" role="tabpanel" hidden><div id="migBody"></div></div>
+  </section>
+
+  <!-- ============ MÓDULO: PRONÓSTICO ============ -->
+  <section class="mod" id="m-fc" role="tabpanel" aria-labelledby="n-fc" hidden>
+    <div class="panel pad">
+      <p class="intro" style="margin:0"><b>Esto no predice terremotos.</b> Calcula tasas y probabilidades agregadas a partir de la actividad ya registrada, igual que hacen los organismos oficiales para comunicar expectativas de réplicas. Un 10 % significa que puede ocurrir y puede no ocurrir. No tomes decisiones de seguridad con esta página.</p>
+    </div>
+    <div class="only-es-note flag" style="margin-bottom:14px" hidden>This section is only available in Spanish for now.</div>
+    <div class="tabs2" role="tablist">
+      <button role="tab" id="s-om" aria-controls="sp-om" aria-selected="true">Réplicas<span class="ns">Omori-Utsu</span></button>
+      <button role="tab" id="s-gr" aria-controls="sp-gr" aria-selected="false">Peligrosidad<span class="ns">G-R + Poisson</span></button>
+    </div>
+    <div class="sub" id="sp-om" role="tabpanel"><div id="omBody"></div></div>
+    <div class="sub" id="sp-gr" role="tabpanel" hidden><div id="grBody"></div></div>
+  </section>
+
+  <!-- ============ MÓDULO: ALERTA TEMPRANA ============ -->
+  <section class="mod" id="m-eew" role="tabpanel" aria-labelledby="n-eew" hidden>
+    <div class="panel pad">
+      <p class="intro"><b>Un sistema de alerta temprana no predice:</b> detecta el sismo cuando ocurre y avisa por vía electrónica —casi instantánea— a zonas alejadas antes de que les lleguen las ondas S, las destructivas. Este simulador calcula tu margen con física simplificada.</p>
+      <div class="ctrl">
+        <div><label for="eMag">Magnitud</label><input type="range" id="eMag" min="3" max="8" step="0.1" value="5"><div class="hint"><span id="eMagV">5.0</span></div></div>
+        <div><label for="eDep">Profundidad</label><input type="range" id="eDep" min="1" max="100" step="1" value="8"><div class="hint"><span id="eDepV">8</span> km</div></div>
+        <div><label for="eDel">Retardo de la red</label><input type="range" id="eDel" min="2" max="20" step="0.5" value="6"><div class="hint"><span id="eDelV">6.0</span> s de detección + aviso</div></div>
+        <div><label for="eSpd">Velocidad simulación</label><input type="range" id="eSpd" min="1" max="20" step="1" value="8"><div class="hint">×<span id="eSpdV">8</span></div></div>
+      </div>
+      <div class="ctrl" style="margin-top:12px">
+        <div><label for="eEpi">Epicentro</label><div style="display:flex;gap:5px"><input type="text" id="eEpi" value="Alhendín" style="flex:1;min-width:0"><button id="eEpiB" class="btn-s">Ir</button></div></div>
+        <div><label for="eUsr">Tu ubicación</label><div style="display:flex;gap:5px"><input type="text" id="eUsr" value="Granada" style="flex:1;min-width:0"><button id="eUsrB" class="btn-s">Ir</button></div></div>
+        <div><label for="eSrc">Usar sismo real</label><select id="eSrc"><option value="">— del catálogo —</option></select></div>
+        <div><button id="eRun" class="btn">Simular</button></div>
+      </div>
+    </div>
+    <div class="layout">
+      <div class="panel"><div id="mapE"></div>
+        <div class="maptools"><button id="eReset" class="btn-s">Restablecer vista</button>
+        <span class="sp">Clic en el mapa para mover el epicentro (mantén pulsado Mayús para tu ubicación).</span></div>
+      </div>
+      <div class="panel pad">
+        <div class="k">Margen de aviso</div>
+        <div class="v" id="eBig" style="font-size:clamp(34px,7vw,54px)">—</div>
+        <div style="font-size:11px;color:var(--ink-dim);margin-bottom:14px" id="eBigL">Elige epicentro y ubicación, luego simula.</div>
+        <div class="cards" style="margin-bottom:13px">
+          <div class="cell"><div class="k">Distancia</div><div class="v" id="eD">—</div></div>
+          <div class="cell"><div class="k">Onda P</div><div class="v" id="eP">—</div></div>
+          <div class="cell"><div class="k">Onda S</div><div class="v" id="eS">—</div></div>
+        </div>
+        <div id="eLog" class="log"><span style="color:var(--ink-dim)">El registro aparecerá aquí.</span></div>
+      </div>
+    </div>
+    <div class="panel"><div class="note">Ondas P a 6,5 km/s y S a 3,6 km/s (corteza continental típica); distancia hipocentral = √(epicentral² + profundidad²). No modela atenuación, tipo de suelo ni ninguna red real. España no tiene hoy un sistema público de alerta temprana desplegado.</div></div>
+  </section>
+
+  <!-- ============ MÓDULO: CORRELACIÓN ============ -->
+  <section class="mod" id="m-cor" role="tabpanel" aria-labelledby="n-cor" hidden>
+    <div class="panel pad">
+      <p class="intro"><b>¿Se disparan entre sí fallas de distintos continentes?</b> No asume la respuesta: descarga el catálogo, mide si la sismicidad de una región aumenta tras los grandes terremotos remotos, y lo compara con el azar mediante Monte Carlo. El veredicto sale de los datos.</p>
+      <div class="ctrl">
+        <div><label for="cMag">Disparador</label><select id="cMag"><option value="7.0">M ≥ 7.0</option><option value="7.5" selected>M ≥ 7.5</option><option value="8.0">M ≥ 8.0</option></select></div>
+        <div><label for="cWin">Ventana</label><select id="cWin"><option value="0.04167">1 hora</option><option value="1" selected>24 horas</option><option value="3">3 días</option><option value="7">7 días</option></select></div>
+        <div><label for="cReg">Región receptora</label><select id="cReg">
+          <option value="med" selected>Mediterráneo</option>
+          <option value="iber">Península Ibérica</option>
+          <option value="jap">Japón</option>
+          <option value="cal">California</option>
+        </select></div>
+        <div><label for="cYrs">Periodo</label><select id="cYrs"><option value="10">10 años</option><option value="20" selected>20 años</option><option value="26">Desde 2000</option></select></div>
+        <div><button id="cRun" class="btn">Ejecutar</button></div>
+      </div>
+    </div>
+    <div class="panel"><div class="log" id="cLog">Pulsa «Ejecutar». La descarga tarda entre 20 y 60 segundos.</div></div>
+    <div id="cOut" hidden></div>
+  </section>
+
+
+  <!-- Formulario en vez de correo a la vista: evita que se rastree el buzón y
+       añade una fricción sana. Web3Forms no necesita servidor, que es lo único
+       viable en GitHub Pages. Sustituye ACCESS_KEY por tu clave. -->
+  <div class="panel" id="contacto">
+    <div class="pad">
+      <h2 id="cttl">¿Has visto un error?</h2>
+      <p class="intro" id="cintro">Los métodos son estándar, pero la implementación es mía y puede fallar.
+      Si algo no cuadra —un cálculo, una traducción, un texto confuso— cuéntamelo. No busco validación:
+      busco que esté bien hecho.<br><br>
+      <b>Para saber qué hacer ante un terremoto, no me escribas a mí:</b> consulta a tu servicio
+      sismológico oficial o llama a emergencias.</p>
+      <form id="ctform" action="https://api.web3forms.com/submit" method="POST">
+        <input type="hidden" name="access_key" value="TU_ACCESS_KEY_DE_WEB3FORMS">
+        <input type="hidden" name="subject" value="Suite Sísmica — aviso de error">
+        <input type="hidden" name="from_name" value="Suite Sísmica">
+        <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
+        <input type="hidden" name="contexto" id="ctctx">
+        <div class="ctrl" style="align-items:start">
+          <div><label for="ctmail" id="lmail">Tu correo (opcional)</label>
+            <input type="text" id="ctmail" name="email" placeholder="para poder responderte"></div>
+          <div style="grid-column:1/-1"><label for="ctmsg" id="lmsg">Qué has visto</label>
+            <textarea id="ctmsg" name="message" rows="4" required
+              style="width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:9px;font-family:var(--fm);font-size:12.5px;border-radius:2px"></textarea>
+            <div class="hint" id="hctx"></div></div>
+          <div><button type="submit" class="btn" id="ctsend">Enviar</button></div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</main>
+
+<!-- Iconos propios, trazo fino, mismo lenguaje que el resto.
+     Nada de librerías: son cinco formas, no hacía falta traer 200 KB. -->
+<nav class="tabbar" role="tablist" aria-label="Secciones">
+  <div class="row">
+    <button role="tab" data-go="n-sum" aria-selected="true" aria-controls="m-sum">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h3l2-6 3 12 3-9 2 3h3"/><circle cx="20" cy="7" r="2.6"/><path d="M20 4.4v.6"/></svg>
+      <span data-i18n="nav.sum">Resumen</span></button>
+    <button role="tab" data-go="n-map" aria-selected="false" aria-controls="m-map">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18M8 3v18M16 3v18" opacity=".35"/><path d="M12 21s5-5.4 5-9a5 5 0 0 0-10 0c0 3.6 5 9 5 9z"/><circle cx="12" cy="12" r="1.7"/></svg>
+      <span data-i18n="nav.map">Mapa</span></button>
+    <button role="tab" data-go="n-nest" aria-selected="false" aria-controls="m-nest">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="10" r="5.5"/><circle cx="9.5" cy="10" r="2.4"/><circle cx="17.5" cy="16.5" r="3.4"/><circle cx="17.5" cy="16.5" r="1.2"/></svg>
+      <span data-i18n="nav.nest">Nidos</span></button>
+    <button role="tab" data-go="n-fc" aria-selected="false" aria-controls="m-fc">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V4M3 20h18"/><path d="M5 7c3.5 0 3.5 10 7 10s3.5-4 8-4" opacity=".4"/><path d="M5 6.5c4 0 4.5 11 7.5 11 2.6 0 3.5-3 6.5-3.4"/></svg>
+      <span data-i18n="nav.fc">Pronóstico</span></button>
+    <button role="tab" data-go="n-eew" aria-selected="false" aria-controls="m-eew">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.8"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6"/><path d="M5.4 5.4a9.4 9.4 0 0 0 0 13.2M18.6 5.4a9.4 9.4 0 0 1 0 13.2" opacity=".45"/></svg>
+      <span data-i18n="nav.eew">Alerta</span></button>
+  </div>
+</nav>
+
+<footer>
+  <p style="margin:0 0 10px;color:var(--ink-dim)"><b style="color:var(--paper)">Suite Sísmica v1.2</b> · <span id="verDate"></span> · <a href="https://github.com/bionicablog/sismos" target="_blank" rel="noopener">código en GitHub</a> · Licencia MIT</p>
+  <p style="margin:0 0 10px"><button id="openCor" class="btn-s" style="font-size:12px">Herramienta avanzada: test de correlación global →</button></p>
+  Fuentes en cascada según región: <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener">EMSC/SeismicPortal</a> dentro de Europa y el Mediterráneo (mayor densidad de microsismos, detección rápida por <i>flashsourcing</i>), <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a> en el resto del planeta, con sus feeds precalculados —que se regeneran cada ~60 s— cuando el periodo lo permite.
+  Métodos: Omori-Utsu por ajuste log-log; <i>b-value</i> por máxima verosimilitud (Aki 1965) con incertidumbre de Shi &amp; Bolt; magnitud de completitud por curvatura máxima; declusterizado de Gardner-Knopoff (1974); probabilidades por proceso de Poisson.
+  Geocodificación mundial vía OpenStreetMap/Nominatim. Todos son modelos simplificados sobre catálogos automáticos incompletos: las cifras llevan incertidumbre grande y no sustituyen a los productos oficiales del <a href="https://www.ign.es/web/ign/portal/sis-catalogo-terremotos" target="_blank" rel="noopener">IGN</a> ni a las indicaciones de Protección Civil.
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ==================================================================
+   NÚCLEO COMPARTIDO
+   ================================================================== */
+const CIUDADES={
+  "granada":[37.1773,-3.5986,'es'],"alhendín":[37.0930,-3.6390,'es'],"gójar":[37.1078,-3.6208,'es'],
+  "churriana de la vega":[37.1428,-3.6469,'es'],"armilla":[37.1447,-3.6206,'es'],"ogíjares":[37.1319,-3.6089,'es'],
+  "santa fe":[37.1875,-3.7167,'es'],"atarfe":[37.2222,-3.6889,'es'],"almería":[36.8381,-2.4597,'es'],
+  "adra":[36.7495,-3.0219,'es'],"lorca":[37.6706,-1.7016,'es'],"murcia":[37.9922,-1.1307,'es'],
+  "málaga":[36.7213,-4.4213,'es'],"madrid":[40.4168,-3.7038,'es'],"barcelona":[41.3874,2.1686,'es'],
+  "pamplona":[42.8125,-1.6458,'es'],"las palmas de gran canaria":[28.1235,-15.4363,'es'],
+  "santa cruz de tenerife":[28.4636,-16.2518,'es'],"roma":[41.9028,12.4964,'it'],
+  "nápoles":[40.8518,14.2681,'it'],"catania":[37.5079,15.0830,'it'],"l'aquila":[42.3498,13.3995,'it'],
+  "lisboa":[38.7223,-9.1393,'pt'],"atenas":[37.9838,23.7275,'gr'],"estambul":[41.0082,28.9784,'tr'],
+  "reikiavik":[64.1466,-21.9426,'is'],"tokio":[35.6895,139.6917,'jp'],"osaka":[34.6937,135.5023,'jp'],
+  "los ángeles":[34.0522,-118.2437,'us'],"san francisco":[37.7749,-122.4194,'us'],
+  "ciudad de méxico":[19.4326,-99.1332,'mx'],"lima":[-12.0464,-77.0428,'pe'],
+  "santiago de chile":[-33.4489,-70.6693,'cl'],"bogotá":[4.7110,-74.0721,'co'],
+  "wellington":[-41.2866,174.7756,'nz'],"katmandú":[27.7172,85.3240,'np']
+};
+(()=>{const d=document.getElementById('ciu');
+  Object.keys(CIUDADES).forEach(n=>{const o=document.createElement('option');o.value=n.replace(/\b\w/g,c=>c.toUpperCase());d.appendChild(o);});})();
+
+/* ==================================================================
+   IDIOMA
+   Detección automática en la primera visita; a partir de ahí manda lo
+   que el usuario haya elegido. Traducción parcial y deliberada: el
+   Resumen y la seguridad van en inglés porque son las que alguien de
+   fuera puede necesitar de verdad. Los módulos técnicos siguen en
+   español — los lee poca gente y prefiero traducirlos bien que rápido.
+   ================================================================== */
+const LKEY='suite-sismica:lang';
+let LANG=(()=>{
+  try{const v=localStorage.getItem(LKEY); if(v==='es'||v==='en')return v;}catch(e){}
+  return (navigator.language||navigator.userLanguage||'es').slice(0,2).toLowerCase()==='en'?'en':'es';
+})();
+const LOC=()=>LANG==='en'?'en-GB':'es-ES';
+const t=(es,en)=>LANG==='en'?en:es;
+function setLang(l){
+  LANG=l;
+  try{localStorage.setItem(LKEY,l);}catch(e){}
+  document.documentElement.lang=l;          // afecta a lectores de pantalla
+  applyStatic();
+  renderSummary();renderMap();renderNests();renderMig();renderOm();renderGRTab();
+}
+// Textos de interfaz estáticos (nav, botones, avisos)
+const UI={
+  'nav.sum':['Resumen','Overview'], 'nav.sum.s':['qué pasa y qué hacer','what happened, what to do'],
+  'nav.map':['Mapa','Map'],         'nav.map.s':['catálogo en vivo','live catalogue'],
+  'nav.nest':['Nidos','Nests'],     'nav.nest.s':['focos y su tendencia','foci and their trend'],
+  'nav.fc':['Pronóstico','Forecast'],'nav.fc.s':['Omori · G-R · Poisson','Omori · G-R · Poisson'],
+  'nav.eew':['Alerta','Alert'],     'nav.eew.s':['simulador de ondas','wave simulator'],
+  'ct.zone':['Zona','Area'], 'ct.radius':['Radio','Radius'], 'ct.period':['Periodo','Period'],
+  'ct.minmag':['Magnitud mín.','Min. magnitude'], 'ct.run':['Consultar','Search'],
+  'ct.live':['En directo','Live'], 'ct.any':['Cualquiera','Any'],
+  'ct.geo':['Usar mi ubicación','Use my location'],
+  'ct.days':['días','days'], 'ct.year':['1 año','1 year'],
+  'onlyes':['','This section is only available in Spanish for now.']
+};
+function applyStatic(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k=el.getAttribute('data-i18n'),v=UI[k];
+    if(v)el.textContent=t(v[0],v[1]);
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{
+    const k=el.getAttribute('data-i18n-title'),v=UI[k];
+    if(v){el.title=t(v[0],v[1]);el.setAttribute('aria-label',t(v[0],v[1]));}
+  });
+  // Aviso de traducción parcial, solo visible en inglés
+  const w=$('langNote'); if(w)w.hidden=LANG!=='en';
+  document.querySelectorAll('.only-es-note').forEach(el=>{el.hidden=LANG!=='en';});
+  const mh=$('magHint');
+  if(mh){
+    const on=parseFloat($('mag').value)>0;
+    mh.innerHTML=on
+      ? t('<b style="color:var(--amber)">Descarta datos en origen</b>: falsea el b-value y Mc. Para ocultar sismos pequeños sin romper el cálculo, usa «Ver» en el mapa.',
+          '<b style="color:var(--amber)">Discards data at source</b>: distorts b-value and Mc. To hide small events without breaking the maths, use "Ver" on the map.')
+      : t('Afecta a la descarga y a todos los módulos.','Affects the download and every module.');
+  }
+  if($('cttl'))applyFormLang();
+}
+
+const KMD=111.195, Vp=6.5, Vs=3.6;
+const ROSE=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+const NCOL=['#e8542a','#d9a441','#6fb3c7','#8f7fb8','#5f8f6b','#c98a5e','#7fa8c9','#b87f9a'];
+
+function hav(a,b,c,d){
+  const R=6371,dA=(c-a)*Math.PI/180,dB=(d-b)*Math.PI/180;
+  const x=Math.sin(dA/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dB/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+function azim(a,b,c,d){
+  const p1=a*Math.PI/180,p2=c*Math.PI/180,dl=(d-b)*Math.PI/180;
+  const y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+  return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+const T=s=>(s||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+/* Los nombres de lugar vienen de fuera y acaban dentro de plantillas HTML:
+   Nominatim lee de OpenStreetMap, que cualquiera puede editar, así que un
+   topónimo puede traer etiquetas dentro. Se escapan en el origen —en los tres
+   parsers y en el geocodificador— para que ningún punto de aguas abajo tenga
+   que acordarse de hacerlo. No hay ningún sitio que los pinte con textContent,
+   así que escapar aquí no provoca doble codificación. */
+const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const fmtD=ms=>new Date(ms).toLocaleString(LOC(),{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+function fmtRel(ms){
+  const m=Math.round((Date.now()-ms)/60000);
+  if(m<1)return t('ahora mismo','just now');
+  if(m<60)return t(`hace ${m} min`,`${m} min ago`);
+  const h=Math.round(m/60);
+  if(h<24)return t(`hace ${h} h`,`${h} h ago`);
+  return t(`hace ${Math.round(h/24)} d`,`${Math.round(h/24)} d ago`);
+}
+function fmtDur(days){
+  if(!isFinite(days)||days<0) return '—';
+  if(days<1) return `${Math.round(days*24)} h`;
+  if(days<60) return t(`${days.toFixed(days<10?1:0)} días`,`${days.toFixed(days<10?1:0)} days`);
+  return t(`${(days/30.44).toFixed(1)} meses`,`${(days/30.44).toFixed(1)} months`);
+}
+function fmtSec(s){ return s<60?`${s.toFixed(1)} s`:`${Math.floor(s/60)} min ${(s%60).toFixed(0)} s`; }
+function magColor(m){ return m<2?'#5f8f6b':m<3?'#8fa05a':m<4?'#d9a441':m<5?'#e8853a':'#e8542a'; }
+
+async function geocode(n){
+  const k=n.trim().toLowerCase();
+  if(CIUDADES[k])return{lat:CIUDADES[k][0],lon:CIUDADES[k][1],label:esc(T(n)),cc:CIUDADES[k][2]||null};
+  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&q=${encodeURIComponent(n)}`,{headers:{'Accept-Language':'es'}});
+  if(!r.ok)throw new Error('No se pudo geocodificar.');
+  const d=await r.json();
+  if(!d.length)throw new Error(`No se encontró «${n}».`);
+  const p=d[0].display_name.split(',').map(s=>s.trim());
+  return{lat:+d[0].lat,lon:+d[0].lon,
+    label:esc(p.length>1?`${p[0]}, ${p[p.length-1]}`:p[0]),
+    cc:(d[0].address&&d[0].address.country_code)||null};
+}
+
+/* Recursos oficiales por país. No invento teléfonos: si el país no está en la
+   tabla se da una indicación genérica en vez de un número que podría ser falso. */
+const RECURSOS={
+  es:{em:'112',org:'IGN y Protección Civil',url:'https://www.ign.es/web/ign/portal/sis-catalogo-terremotos',urlN:'IGN'},
+  it:{em:'112',org:'INGV y Protezione Civile',url:'https://terremoti.ingv.it/',urlN:'INGV'},
+  pt:{em:'112',org:'IPMA y Protecção Civil',url:'https://www.ipma.pt/es/geofisica/sismologia/',urlN:'IPMA'},
+  gr:{em:'112',org:'el Instituto Geodinámico de Atenas',url:'https://www.gein.noa.gr/en/',urlN:'NOA'},
+  fr:{em:'112',org:'el RéNaSS',url:'https://renass.unistra.fr/',urlN:'RéNaSS'},
+  tr:{em:'112',org:'AFAD',url:'https://deprem.afad.gov.tr/',urlN:'AFAD'},
+  us:{em:'911',org:'el USGS',url:'https://earthquake.usgs.gov/',urlN:'USGS'},
+  mx:{em:'911',org:'el Servicio Sismológico Nacional',url:'http://www.ssn.unam.mx/',urlN:'SSN'},
+  cl:{em:'133',org:'el Centro Sismológico Nacional',url:'https://www.sismologia.cl/',urlN:'CSN'},
+  jp:{em:'119',org:'la Agencia Meteorológica de Japón',url:'https://www.jma.go.jp/bosai/map.html',urlN:'JMA'},
+  nz:{em:'111',org:'GeoNet',url:'https://www.geonet.org.nz/',urlN:'GeoNet'},
+  pe:{em:'106',org:'el IGP',url:'https://www.igp.gob.pe/',urlN:'IGP'},
+  co:{em:'123',org:'el Servicio Geológico Colombiano',url:'https://www.sgc.gov.co/',urlN:'SGC'}
+};
+const recFor=cc=>RECURSOS[(cc||'').toLowerCase()]||
+  {em:null,org:'el servicio sismológico y protección civil de tu país',
+   url:'https://earthquake.usgs.gov/',urlN:'USGS'};
+
+// ---- Cascada de fuentes ----
+/* EMSC entrega la tercera coordenada como altitud: -10.1 significa 10,1 km de
+   profundidad. USGS la entrega ya positiva. Se normaliza aquí para que el resto
+   del código (gráficos, secciones, aviso de valores por defecto) no tenga que
+   saber de qué fuente viene. */
+const normDepth=d=>isFinite(d)?Math.abs(d):d;
+const isEuroMed=(la,lo)=>la>=12&&la<=85&&lo>=-32&&lo<=70;
+async function srcEMSC(o,g,sig){
+  const p=new URLSearchParams({format:'json',starttime:o.start,endtime:o.end,minmagnitude:o.minMag,
+    orderby:'time',limit:'2000',latitude:String(g.lat),longitude:String(g.lon),maxradius:String(g.radiusKm/KMD)});
+  const r=await fetch(`https://www.seismicportal.eu/fdsnws/event/1/query?${p}`,{signal:sig});
+  if(!r.ok)throw new Error('EMSC no respondió.');
+  const d=await r.json();
+  return (d.features||[]).map(f=>({id:f.id,mag:f.properties.mag??0,place:esc(T(f.properties.flynn_region||'—')),
+    time:Date.parse(f.properties.time),depth:normDepth(f.geometry.coordinates[2]),
+    lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
+}
+async function srcUSGS(o,g,sig){
+  const p=new URLSearchParams({format:'geojson',starttime:o.start,endtime:o.end,minmagnitude:o.minMag,
+    orderby:'time',latitude:String(g.lat),longitude:String(g.lon),maxradiuskm:String(g.radiusKm)});
+  const r=await fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?${p}`,{signal:sig});
+  if(!r.ok)throw new Error('USGS no respondió.');
+  const d=await r.json();
+  return (d.features||[]).map(f=>({id:f.id,mag:f.properties.mag??0,place:esc(f.properties.place||'—'),
+    time:f.properties.time,depth:normDepth(f.geometry.coordinates[2]),
+    lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
+}
+async function srcFeed(o,g,sig){
+  const file=o.days<=1?'all_day':'all_week';
+  const r=await fetch(`https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/${file}.geojson`,{signal:sig});
+  if(!r.ok)throw new Error('Feed USGS no respondió.');
+  const d=await r.json();
+  const since=Date.parse(o.start),mm=parseFloat(o.minMag);
+  return (d.features||[]).filter(f=>{
+    const[lo,la]=f.geometry.coordinates;
+    return (f.properties.mag??-9)>=mm && f.properties.time>=since && hav(g.lat,g.lon,la,lo)<=g.radiusKm;
+  }).map(f=>({id:f.id,mag:f.properties.mag??0,place:esc(f.properties.place||'—'),time:f.properties.time,
+    depth:normDepth(f.geometry.coordinates[2]),lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
+}
+async function fetchCatalog(g,days,minMag,sig){
+  const end=new Date(),start=new Date(end-days*86400000);
+  const o={start:start.toISOString(),end:end.toISOString(),minMag:String(minMag),days};
+  const fast=days<=7;
+  const order=isEuroMed(g.lat,g.lon)
+    ? (fast?[['EMSC',srcEMSC],['USGS (feed)',srcFeed],['USGS',srcUSGS]]:[['EMSC',srcEMSC],['USGS',srcUSGS]])
+    : (fast?[['USGS (feed)',srcFeed],['USGS',srcUSGS],['EMSC',srcEMSC]]:[['USGS',srcUSGS],['EMSC',srcEMSC]]);
+  let last;
+  for(const[name,fn]of order){
+    try{ return {events:(await fn(o,g,sig)).sort((a,b)=>b.time-a.time),source:name}; }
+    catch(e){ if(e.name==='AbortError')throw e; last=e; }
+  }
+  throw last||new Error('Ninguna fuente respondió.');
+}
+
+/* ==================== MATEMÁTICA SÍSMICA ==================== */
+function linreg(pts){
+  const n=pts.length; if(n<3)return null;
+  const sx=pts.reduce((s,p)=>s+p.x,0),sy=pts.reduce((s,p)=>s+p.y,0);
+  const sxx=pts.reduce((s,p)=>s+p.x*p.x,0),sxy=pts.reduce((s,p)=>s+p.x*p.y,0);
+  const den=n*sxx-sx*sx; if(Math.abs(den)<1e-12)return null;
+  const m=(n*sxy-sx*sy)/den,b=(sy-m*sx)/n,yb=sy/n;
+  const sT=pts.reduce((s,p)=>s+(p.y-yb)**2,0),sR=pts.reduce((s,p)=>s+(p.y-(b+m*p.x))**2,0);
+  return {m,b,r2:sT>0?1-sR/sT:0,n};
+}
+function estimateMc(mags,bin=0.1){
+  if(mags.length<20)return null;
+  const h=new Map();
+  mags.forEach(m=>{const k=(Math.round(m/bin)*bin).toFixed(1);h.set(k,(h.get(k)||0)+1);});
+  let peak=null,best=-1;
+  h.forEach((c,k)=>{if(c>best){best=c;peak=parseFloat(k);}});
+  return peak!==null?+(peak+0.2).toFixed(1):null;
+}
+function bValue(mags,Mc,bin=0.1){
+  const s=mags.filter(m=>m>=Mc-bin/2),n=s.length;
+  if(n<25)return null;
+  const mean=s.reduce((a,b)=>a+b,0)/n,d=mean-(Mc-bin/2);
+  if(d<=0)return null;
+  const b=Math.log10(Math.E)/d;
+  const v=s.reduce((q,m)=>q+(m-mean)**2,0)/(n*(n-1));
+  return {b,sigma:2.30*b*b*Math.sqrt(v),n};
+}
+function fitOmori(afterDays,minN=10){
+  const days=afterDays.filter(d=>d>0).sort((a,b)=>a-b);
+  if(days.length<minN)return null;
+  const c=0.01,tmax=days[days.length-1];
+  if(tmax<=0.05)return null;
+  const nb=8,lo=Math.log10(0.005),hi=Math.log10(tmax),e=[];
+  for(let i=0;i<=nb;i++)e.push(10**(lo+(hi-lo)*i/nb));
+  const pts=[];
+  for(let i=0;i<nb;i++){
+    const a=e[i],b2=e[i+1],w=b2-a,cnt=days.filter(d=>d>=a&&d<b2).length;
+    if(cnt>0&&w>0)pts.push({x:Math.log10(Math.sqrt(a*b2)+c),y:Math.log10(cnt/w),t:Math.sqrt(a*b2),rate:cnt/w});
+  }
+  if(pts.length<3)return null;
+  const r=linreg(pts); if(!r)return null;
+  const p=-r.m; if(!isFinite(p)||p<=0)return null;
+  return {p,K:10**r.b,c,r2:r.r2,pts,n:days.length,tmax};
+}
+function omoriExpected(f,t1,t2){
+  const{K,c,p}=f;
+  if(Math.abs(p-1)<1e-6)return K*Math.log((t2+c)/(t1+c));
+  return K/(1-p)*((t2+c)**(1-p)-(t1+c)**(1-p));
+}
+const pOne=l=>1-Math.exp(-l);
+// Gardner-Knopoff
+function gkWin(m){
+  return {L:10**(0.1238*m+0.983), T:m>=6.5?10**(0.032*m+2.7389):10**(0.5409*m-0.547)};
+}
+function decluster(ev){
+  if(!ev.length)return{background:[],removed:0,clusters:0};
+  const byT=[...ev].sort((a,b)=>a.time-b.time),byM=[...ev].sort((a,b)=>b.mag-a.mag);
+  const flag=new Set(),bg=[];let cl=0;
+  for(const M of byM){
+    if(flag.has(M.id))continue;
+    bg.push(M);
+    const{L,T:Td}=gkWin(M.mag),tE=M.time+Td*86400000;
+    let lo=0,hi=byT.length;
+    while(lo<hi){const m=(lo+hi)>>1; if(byT[m].time<=M.time)lo=m+1;else hi=m;}
+    let f=false;
+    for(let i=lo;i<byT.length&&byT[i].time<=tE;i++){
+      const o=byT[i];
+      if(o.id===M.id||flag.has(o.id)||o.mag>M.mag)continue;
+      if(hav(M.lat,M.lon,o.lat,o.lon)<=L){flag.add(o.id);f=true;}
+    }
+    if(f)cl++;
+  }
+  return{background:bg.sort((a,b)=>b.time-a.time),removed:flag.size,clusters:cl};
+}
+const scaledR=m=>Math.max(3,Math.min(40,10**(0.59*m-2.44)*2.5));
+function buildNests(ev,mode,fixedR){
+  const byM=[...ev].sort((a,b)=>b.mag-a.mag),taken=new Set(),out=[];
+  for(const seed of byM){
+    if(taken.has(seed.id))continue;
+    const R=mode==='fixed'?fixedR:scaledR(seed.mag);
+    const mem=ev.filter(e=>!taken.has(e.id)&&hav(seed.lat,seed.lon,e.lat,e.lon)<=R);
+    mem.forEach(m=>taken.add(m.id));
+    out.push({main:seed,members:mem.sort((a,b)=>a.time-b.time),R});
+  }
+  return out.sort((a,b)=>b.members.length-a.members.length);
+}
+
+/* ---- TENDENCIA POR NIDO (novedad) ----
+   Ajusta Omori a las réplicas del nido y proyecta:
+   · cuántas réplicas quedan en 24 h / 7 d / 30 d
+   · probabilidad de superar umbrales de magnitud (vía Gutenberg-Richter)
+   · cuándo la tasa bajará de 1 evento/día y de 1 evento/semana         */
+function nestTrend(nest,bGlobal,McGlobal){
+  const{main,members}=nest;
+  const af=members.filter(e=>e.time>main.time);
+  const om=fitOmori(af.map(e=>(e.time-main.time)/86400000));
+  if(!om)return null;
+  const now=(Date.now()-main.time)/86400000;
+  if(now<=0)return null;
+  const b=bGlobal&&isFinite(bGlobal)?bGlobal:1.0;
+  const Mc=isFinite(McGlobal)?McGlobal:1.5;
+  const rateNow=om.K/((now+om.c)**om.p);
+  const horizons=[{l:'24 h',d:1},{l:'7 días',d:7},{l:'30 días',d:30}].map(h=>{
+    const n=Math.max(0,omoriExpected(om,now,now+h.d));
+    return {l:h.l,n,probs:[Mc+1,Mc+2].map(M=>({M,p:pOne(n*10**(-b*(M-Mc)))}))};
+  });
+  // t donde la tasa cae por debajo de un umbral: K/(t+c)^p = thr
+  const tAt=thr=>Math.pow(om.K/thr,1/om.p)-om.c;
+  const toDaily=tAt(1)-now, toWeekly=tAt(1/7)-now;
+  return{om,now,rateNow,horizons,toDaily,toWeekly,b,Mc,afN:af.length};
+}
+
+/* ==================== GRÁFICOS ==================== */
+function prep(cv){
+  if(!cv)return null;
+  const w=cv.clientWidth,h=cv.clientHeight;
+  if(w<60||h<40)return null;               // canvas oculto: se pospone
+  const r=devicePixelRatio||1;
+  cv.width=w*r;cv.height=h*r;
+  const c=cv.getContext('2d');c.scale(r,r);c.clearRect(0,0,w,h);
+  return{c,w,h};
+}
+const dotR=m=>Math.max(1.5,2+(isFinite(m)?m:0)*1.1);
+function frame(c,w,h,p,xl,yl){
+  c.strokeStyle='#2b2f28';c.lineWidth=1;
+  c.beginPath();c.moveTo(p.l,p.t);c.lineTo(p.l,h-p.b);c.lineTo(w-p.r,h-p.b);c.stroke();
+  c.fillStyle='#9a9d92';c.font='10px IBM Plex Mono, monospace';c.textAlign='center';
+  c.fillText(xl,p.l+(w-p.l-p.r)/2,h-4);
+  c.save();c.translate(11,p.t+(h-p.t-p.b)/2);c.rotate(-Math.PI/2);c.fillText(yl,0,0);c.restore();
+}
+function tcol(f){
+  const s=[[111,179,199],[217,164,65],[232,84,42]];
+  const t=Math.max(0,Math.min(1,f))*(s.length-1),i=Math.min(s.length-2,Math.floor(t)),u=t-i;
+  const c=s[i].map((v,k)=>Math.round(v+(s[i+1][k]-v)*u));
+  return`rgb(${c[0]},${c[1]},${c[2]})`;
+}
+function drawOmori(cv,fit){
+  const P=prep(cv);if(!P||!fit)return;
+  const{c,w,h}=P,p={l:44,r:12,t:12,b:30};
+  const xs=fit.pts.map(q=>Math.log10(q.t)),ys=fit.pts.map(q=>Math.log10(q.rate));
+  const x0=Math.min(...xs)-.15,x1=Math.max(...xs)+.15,y0=Math.min(...ys)-.3,y1=Math.max(...ys)+.3;
+  const X=v=>p.l+(v-x0)/(x1-x0||1)*(w-p.l-p.r),Y=v=>h-p.b-(v-y0)/(y1-y0||1)*(h-p.t-p.b);
+  frame(c,w,h,p,'días desde el principal (log)','réplicas/día (log)');
+  c.strokeStyle='#e8542a';c.lineWidth=2;c.beginPath();
+  for(let i=0;i<=120;i++){
+    const lx=x0+(x1-x0)*i/120,t=10**lx,r=fit.K/((t+fit.c)**fit.p);
+    const px=X(lx),py=Y(Math.log10(r));i?c.lineTo(px,py):c.moveTo(px,py);
+  }
+  c.stroke();
+  c.fillStyle='#6fb3c7';
+  fit.pts.forEach(q=>{c.beginPath();c.arc(X(Math.log10(q.t)),Y(Math.log10(q.rate)),3.5,0,7);c.fill();});
+}
+function drawGR(cv,mags,Mc,bf){
+  const P=prep(cv);if(!P||!mags.length)return;
+  const{c,w,h}=P,p={l:44,r:12,t:12,b:30};
+  const so=[...mags].sort((a,b)=>a-b);
+  const lo=Math.floor(so[0]*10)/10,hi=Math.ceil(so[so.length-1]*10)/10;
+  const pts=[];
+  for(let m=lo;m<=hi+1e-9;m+=0.1){const n=mags.filter(x=>x>=m-1e-9).length;if(n>0)pts.push({m,y:Math.log10(n)});}
+  if(!pts.length)return;
+  const x0=lo-.1,x1=hi+.1,y1=Math.max(...pts.map(q=>q.y))+.25;
+  const X=v=>p.l+(v-x0)/(x1-x0||1)*(w-p.l-p.r),Y=v=>h-p.b-v/(y1||1)*(h-p.t-p.b);
+  frame(c,w,h,p,'magnitud','nº acumulado ≥ M (log)');
+  if(bf){
+    const nMc=mags.filter(m=>m>=Mc-.05).length,a=Math.log10(nMc)+bf.b*Mc;
+    c.strokeStyle='#e8542a';c.lineWidth=2;c.beginPath();
+    c.moveTo(X(Mc),Y(a-bf.b*Mc));c.lineTo(X(x1),Y(Math.max(0,a-bf.b*x1)));c.stroke();
+    c.strokeStyle='#d9a441';c.setLineDash([3,4]);c.lineWidth=1;
+    c.beginPath();c.moveTo(X(Mc),p.t);c.lineTo(X(Mc),h-p.b);c.stroke();c.setLineDash([]);
+    c.fillStyle='#d9a441';c.font='9px IBM Plex Mono, monospace';c.textAlign='left';
+    c.fillText(`Mc=${Mc.toFixed(1)}`,X(Mc)+4,p.t+10);
+  }
+  pts.forEach(q=>{c.fillStyle=q.m>=Mc-.05?'#6fb3c7':'#4a5250';
+    c.beginPath();c.arc(X(q.m),Y(q.y),3,0,7);c.fill();});
+}
+function drawDistTime(cv,af,fit){
+  const P=prep(cv);if(!P||!af.length)return;
+  const{c,w,h}=P,p={l:42,r:12,t:12,b:30};
+  const tm=Math.max(...af.map(a=>a.dt),.1),dm=Math.max(...af.map(a=>a.dist),.5);
+  const X=v=>p.l+v/tm*(w-p.l-p.r),Y=v=>h-p.b-v/dm*(h-p.t-p.b);
+  frame(c,w,h,p,'días desde el principal','distancia (km)');
+  if(fit){
+    c.strokeStyle='#e8542a';c.lineWidth=2;c.beginPath();
+    for(let i=0;i<=80;i++){const t=tm*i/80,y=fit.b+fit.m*Math.sqrt(t);
+      const px=X(t),py=Y(Math.max(0,Math.min(dm,y)));i?c.lineTo(px,py):c.moveTo(px,py);}
+    c.stroke();
+  }
+  af.forEach(a=>{c.fillStyle=tcol(a.dt/tm);c.globalAlpha=.8;
+    c.beginPath();c.arc(X(a.dt),Y(a.dist),dotR(a.mag),0,7);c.fill();});
+  c.globalAlpha=1;
+}
+function drawDepthTime(cv,af){
+  const P=prep(cv);if(!P||!af.length)return;
+  const{c,w,h}=P,p={l:42,r:12,t:12,b:30};
+  const tm=Math.max(...af.map(a=>a.dt),.1),zm=Math.max(...af.map(a=>a.depth),1);
+  const X=v=>p.l+v/tm*(w-p.l-p.r),Y=v=>p.t+v/zm*(h-p.t-p.b);
+  frame(c,w,h,p,'días desde el principal','profundidad (km) ↓');
+  af.forEach(a=>{c.fillStyle=tcol(a.dt/tm);c.globalAlpha=.8;
+    c.beginPath();c.arc(X(a.dt),Y(a.depth),dotR(a.mag),0,7);c.fill();});
+  c.globalAlpha=1;
+}
+function drawPlan(cv,main,af){
+  const P=prep(cv);if(!P||!af.length)return;
+  const{c,w,h}=P,p={l:38,r:14,t:14,b:28};
+  const pts=af.map(a=>({x:hav(main.lat,main.lon,main.lat,a.lon)*(a.lon<main.lon?-1:1),
+    y:hav(main.lat,main.lon,a.lat,main.lon)*(a.lat<main.lat?-1:1),dt:a.dt,mag:a.mag}));
+  const r=Math.max(...pts.map(q=>Math.max(Math.abs(q.x),Math.abs(q.y))),.5)*1.15;
+  const span=Math.min(w-p.l-p.r,h-p.t-p.b); if(span<=0)return;
+  const cx=p.l+(w-p.l-p.r)/2,cy=p.t+(h-p.t-p.b)/2,s=span/(2*r);
+  const X=v=>cx+v*s,Y=v=>cy-v*s;
+  c.strokeStyle='#2b2f28';c.lineWidth=1;
+  const step=r>20?10:r>10?5:r>4?2:1;
+  for(let k=step;k<=r;k+=step){
+    const rr=k*s; if(rr<=0)continue;
+    c.beginPath();c.arc(cx,cy,rr,0,7);c.stroke();
+    c.fillStyle='#4a5250';c.font='9px IBM Plex Mono, monospace';c.textAlign='left';
+    c.fillText(`${k}km`,cx+rr+2,cy-2);
+  }
+  c.beginPath();c.moveTo(p.l,cy);c.lineTo(w-p.r,cy);c.moveTo(cx,p.t);c.lineTo(cx,h-p.b);c.stroke();
+  c.fillStyle='#9a9d92';c.font='10px IBM Plex Mono, monospace';c.textAlign='center';c.fillText('N',cx,p.t-2);
+  const tm=Math.max(...af.map(a=>a.dt),.1);
+  pts.forEach(q=>{c.fillStyle=tcol(q.dt/tm);c.globalAlpha=.8;
+    c.beginPath();c.arc(X(q.x),Y(q.y),dotR(q.mag),0,7);c.fill();});
+  c.globalAlpha=1;
+  c.strokeStyle='#eae7dd';c.lineWidth=2;
+  c.beginPath();c.moveTo(cx-6,cy);c.lineTo(cx+6,cy);c.moveTo(cx,cy-6);c.lineTo(cx,cy+6);c.stroke();
+}
+function drawSection(cv,af){
+  const P=prep(cv);if(!P||!af.length)return;
+  const{c,w,h}=P,p={l:42,r:12,t:12,b:30};
+  const dm=Math.max(...af.map(a=>a.dist),.5),zm=Math.max(...af.map(a=>a.depth),1);
+  const X=v=>p.l+v/dm*(w-p.l-p.r),Y=v=>p.t+v/zm*(h-p.t-p.b);
+  frame(c,w,h,p,'distancia al principal (km)','profundidad (km) ↓');
+  const tm=Math.max(...af.map(a=>a.dt),.1);
+  af.forEach(a=>{c.fillStyle=tcol(a.dt/tm);c.globalAlpha=.8;
+    c.beginPath();c.arc(X(a.dist),Y(a.depth),dotR(a.mag),0,7);c.fill();});
+  c.globalAlpha=1;
+}
+// Proyección de tasa: histórico + futuro
+function drawTrend(cv,tr){
+  const P=prep(cv);if(!P||!tr)return;
+  const{c,w,h}=P,p={l:46,r:12,t:12,b:30};
+  const t0=Math.max(0.02,tr.om.c),t1=tr.now+30;
+  const X=v=>p.l+(Math.log10(v)-Math.log10(t0))/(Math.log10(t1)-Math.log10(t0))*(w-p.l-p.r);
+  const rAt=t=>tr.om.K/((t+tr.om.c)**tr.om.p);
+  const rMax=Math.log10(rAt(t0)),rMin=Math.log10(Math.max(1e-3,rAt(t1)));
+  const Y=v=>h-p.b-(Math.log10(Math.max(1e-3,v))-rMin)/((rMax-rMin)||1)*(h-p.t-p.b);
+  frame(c,w,h,p,'días desde el principal (log)','réplicas/día (log)');
+  // zona ya observada
+  c.fillStyle='rgba(111,179,199,.07)';
+  c.fillRect(p.l,p.t,Math.max(0,X(tr.now)-p.l),h-p.t-p.b);
+  // curva
+  c.lineWidth=2;
+  for(const seg of [[t0,tr.now,'#6fb3c7',[]],[tr.now,t1,'#e8542a',[5,4]]]){
+    c.strokeStyle=seg[2];c.setLineDash(seg[3]);c.beginPath();
+    for(let i=0;i<=90;i++){
+      const lt=Math.log10(seg[0])+(Math.log10(seg[1])-Math.log10(seg[0]))*i/90,t=10**lt;
+      const px=X(t),py=Y(rAt(t));i?c.lineTo(px,py):c.moveTo(px,py);
+    }
+    c.stroke();
+  }
+  c.setLineDash([]);
+  // umbral 1/día
+  const yl=Y(1);
+  if(yl>p.t&&yl<h-p.b){
+    c.strokeStyle='#d9a441';c.setLineDash([2,4]);c.lineWidth=1;
+    c.beginPath();c.moveTo(p.l,yl);c.lineTo(w-p.r,yl);c.stroke();c.setLineDash([]);
+    c.fillStyle='#d9a441';c.font='9px IBM Plex Mono, monospace';c.textAlign='left';
+    c.fillText('1/día',p.l+4,yl-3);
+  }
+  // marca "ahora"
+  const xn=X(tr.now);
+  c.strokeStyle='#eae7dd';c.lineWidth=1.5;
+  c.beginPath();c.moveTo(xn,p.t);c.lineTo(xn,h-p.b);c.stroke();
+  c.fillStyle='#eae7dd';c.font='9px IBM Plex Mono, monospace';c.textAlign='center';
+  c.fillText('ahora',Math.min(w-p.r-16,Math.max(p.l+16,xn)),p.t+9);
+}
+
+/* ==================================================================
+   ESTADO GLOBAL Y ORQUESTACIÓN
+   ================================================================== */
+const S={events:[],source:'',center:null,days:14,nests:[],sel:0,seen:new Set(),first:false,
+         b:null,Mc:null,minMag:0};
+const $=id=>document.getElementById(id);
+const statusEl=$('status');
+function setStatus(m,e){statusEl.textContent=m;statusEl.classList.toggle('error',!!e);}
+
+/* ---------- Navegación entre módulos ---------- */
+const navBtns=[...document.querySelectorAll('.nav button')];
+// Correlación ya no está en la barra superior, pero sigue siendo un módulo:
+// se crea un botón oculto para que la navegación lo trate igual que al resto.
+(()=>{
+  const b=document.createElement('button');
+  b.id='n-cor'; b.setAttribute('role','tab');
+  b.setAttribute('aria-controls','m-cor'); b.setAttribute('aria-selected','false');
+  b.hidden=true; document.querySelector('.nav').appendChild(b);
+  navBtns.push(b);
+})();
+const SHARED=['m-sum','m-map','m-nest','m-fc'];
+function goto(id){
+  const b=$(id); if(!b)return;
+  navBtns.forEach(o=>{
+    const on=o===b;
+    o.setAttribute('aria-selected',String(on));
+    $(o.getAttribute('aria-controls')).hidden=!on;
+  });
+  // La barra inferior refleja el módulo activo (Correlación no está en ella)
+  document.querySelectorAll('.tabbar button').forEach(x=>
+    x.setAttribute('aria-selected',String(x.dataset.go===id)));
+  const pid=b.getAttribute('aria-controls');
+  $('sharedCtrl').hidden=!SHARED.includes(pid);
+  statusEl.hidden=!SHARED.includes(pid);
+  if(pid==='m-sum')setTimeout(renderSummary,0);
+  if(pid==='m-map')setTimeout(()=>{map.invalidateSize();},60);
+  if(pid==='m-eew')setTimeout(()=>{mapE.invalidateSize();},60);
+  if(pid==='m-nest')setTimeout(()=>{renderNests();renderMig();},0);
+  if(pid==='m-fc')setTimeout(()=>{renderOm();renderGRTab();},0);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.tabbar button').forEach(b=>
+  b.addEventListener('click',()=>goto(b.dataset.go)));
+$('openCor').addEventListener('click',()=>goto('n-cor'));
+$('lang-es').addEventListener('click',()=>{if(LANG!=='es')setLang('es');syncLangBtns();});
+$('lang-en').addEventListener('click',()=>{if(LANG!=='en')setLang('en');syncLangBtns();});
+function syncLangBtns(){
+  $('lang-es').setAttribute('aria-pressed',String(LANG==='es'));
+  $('lang-en').setAttribute('aria-pressed',String(LANG==='en'));
+}
+
+navBtns.forEach(b=>b.addEventListener('click',()=>{
+  navBtns.forEach(o=>{
+    const on=o===b;
+    o.setAttribute('aria-selected',String(on));
+    $(o.getAttribute('aria-controls')).hidden=!on;
+  });
+  const id=b.getAttribute('aria-controls');
+  $('sharedCtrl').hidden=!SHARED.includes(id);
+  statusEl.hidden=!SHARED.includes(id);
+  if(id==='m-sum')setTimeout(renderSummary,0);
+  if(id==='m-map')setTimeout(()=>{map.invalidateSize();},60);
+  if(id==='m-eew')setTimeout(()=>{mapE.invalidateSize();},60);
+  if(id==='m-nest')setTimeout(()=>{renderNests();renderMig();},0);
+  if(id==='m-fc')setTimeout(()=>{renderOm();renderGRTab();},0);
+}));
+function subTabs(container){
+  const bs=[...container.querySelectorAll('button')];
+  bs.forEach(b=>b.addEventListener('click',()=>{
+    bs.forEach(o=>{
+      const on=o===b;
+      o.setAttribute('aria-selected',String(on));
+      $(o.getAttribute('aria-controls')).hidden=!on;
+    });
+    setTimeout(()=>{
+      const id=b.getAttribute('aria-controls');
+      if(id==='sp-geo')renderMig();
+      if(id==='sp-om')renderOm();
+      if(id==='sp-gr')renderGRTab();
+    },0);
+  }));
+}
+document.querySelectorAll('.tabs2').forEach(subTabs);
+
+/* ---------- MÓDULO MAPA ---------- */
+/* CARTO pasó a exigir API key en diciembre de 2026, así que la base cambia a
+   Esri Dark Gray Canvas: oscura, gratuita y sin clave. Si también fallara, se
+   cae a OpenStreetMap estándar invertido por CSS, que mantiene el tema oscuro.
+   Antes no había respaldo alguno y el mapa se quedaba en blanco. */
+function baseLayer(onFallback){
+  const esri=L.tileLayer(
+    'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    {attribution:'&copy; Esri &copy; OpenStreetMap contributors',maxZoom:16});
+  let fallen=false,fails=0;
+  esri.on('tileerror',()=>{
+    // Un tile suelto puede fallar por red; varios seguidos es el servicio caído.
+    if(fallen||++fails<4)return;
+    fallen=true;
+    if(typeof onFallback==='function')onFallback();
+  });
+  return esri;
+}
+function osmDark(){
+  const l=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {attribution:'&copy; OpenStreetMap contributors',maxZoom:19});
+  l.on('add',e=>{
+    const c=e.target.getContainer&&e.target.getContainer();
+    if(c)c.style.filter='invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)';
+  });
+  return l;
+}
+
+const map=L.map('map',{scrollWheelZoom:false}).setView([37.1,-3.6],9);
+baseLayer(()=>{osmDark().addTo(map);}).addTo(map);
+const markers=L.layerGroup().addTo(map);
+let ringLayer=null,centerMk=null,homeView=null,userTouched=false;
+map.on('zoomend dragend',()=>{ userTouched=true; updZInfo(); });
+function updZInfo(){ $('zInfo').textContent=`zoom ${map.getZoom()}`; }
+$('zReset').addEventListener('click',()=>{
+  if(homeView){ map.setView(homeView.center,homeView.zoom); userTouched=false; updZInfo(); }
+});
+// Al seleccionar un evento: por defecto centra SIN cambiar el zoom
+function focusEvent(lat,lon,mk){
+  if($('zLock').checked){ map.panTo([lat,lon]); }
+  else{ map.setView([lat,lon],Math.max(map.getZoom(),10)); }
+  if(mk)mk.openPopup();
+  updZInfo();
+}
+
+/* Umbrales de percepción. No son universales: dependen de la profundidad,
+   del terreno y de si estás quieto o en movimiento. En Granada, con focos a
+   menos de 10 km, se han sentido eventos de M2 que a 40 km de profundidad
+   nadie habría notado. Por eso las etiquetas hablan de "suele" y no de
+   certezas. */
+const VERNOTAS={
+  '0':  ['Se muestran todos los eventos, incluidos los que solo detectan los aparatos.',
+         'Showing every event, including those only instruments detect.'],
+  '2':  ['A partir de M2 empiezan a sentirse cuando el foco es muy superficial, como en esta serie.',
+         'From M2 upwards they start to be felt when the focus is very shallow, as in this sequence.'],
+  '2.5':['Por debajo de M2,5 la mayoría de la gente no nota nada en condiciones normales.',
+         'Below M2.5 most people feel nothing under normal conditions.'],
+  '3':  ['A partir de M3 se sienten con claridad cerca del epicentro: objetos que tintinean, puertas que crujen.',
+         'From M3 upwards they are clearly felt near the epicentre: objects rattling, doors creaking.'],
+  '4':  ['A partir de M4 la sacudida es fuerte y, si el foco es somero, pueden aparecer daños no estructurales.',
+         'From M4 upwards shaking is strong and, with a shallow focus, non-structural damage can appear.']
+};
+
+function renderMap(fresh){
+  markers.clearLayers();
+  // Filtro de VISUALIZACIÓN. Deliberadamente no toca S.events: los módulos de
+  // Pronóstico y Nidos necesitan los sismos pequeños para estimar Mc y el
+  // b-value. Filtrar el catálogo de verdad ahí falsearía la estadística.
+  const verMin=parseFloat(($('verMag')||{value:'0'}).value)||0;
+  const todos=S.events;
+  const ev=verMin>0?todos.filter(e=>e.mag>=verMin):todos;
+  const ocultos=todos.length-ev.length;
+  const vn=$('verNote');
+  if(vn){
+    const nota=VERNOTAS[($('verMag')||{value:'0'}).value]||VERNOTAS['0'];
+    vn.innerHTML=t(
+      `${t(nota[0],nota[1])}${verMin>0?` <b>Ocultos ${ocultos} de ${todos.length}</b> por debajo de M${String(verMin).replace('.',',')}.`:''}
+       <br><span style="opacity:.75">Este filtro solo afecta a lo que ves aquí: los módulos de Pronóstico y
+       Nidos siguen usando el catálogo completo, porque necesitan los sismos pequeños para calcular bien.</span>`,
+      `${t(nota[0],nota[1])}${verMin>0?` <b>${ocultos} of ${todos.length} hidden</b> below M${verMin}.`:''}
+       <br><span style="opacity:.75">This filter only affects what you see here: the Forecast and Nests
+       modules still use the full catalogue, because they need the small events to compute correctly.</span>`);
+  }
+  $('count').textContent=verMin>0
+    ? t(`${ev.length} de ${todos.length}`,`${ev.length} of ${todos.length}`)
+    : `${ev.length} evento${ev.length===1?'':'s'}`;
+  // estadísticas
+  const st=$('mapStats');
+  if(ev.length){
+    st.hidden=false;
+    const maxM=Math.max(...ev.map(e=>e.mag));
+    const newest=ev.reduce((a,b)=>b.time>a.time?b:a);
+    const dp=ev.map(e=>e.depth).filter(d=>isFinite(d));
+    st.innerHTML=`
+      <div class="cell"><div class="k">Eventos</div><div class="v">${ev.length}</div></div>
+      <div class="cell"><div class="k">Magnitud máx.</div><div class="v">${maxM.toFixed(1)}</div></div>
+      <div class="cell"><div class="k">Más reciente</div><div class="v">${newest.mag.toFixed(1)}<small>${fmtRel(newest.time)}</small></div></div>
+      <div class="cell"><div class="k">Prof. media</div><div class="v">${dp.length?(dp.reduce((a,b)=>a+b,0)/dp.length).toFixed(0):'—'}<small>km</small></div></div>
+      <div class="cell"><div class="k">Fuente</div><div class="v" style="font-size:15px">${S.source}</div></div>`;
+  }else st.hidden=true;
+
+  const list=$('list');
+  if(!ev.length){ list.innerHTML='<div class="empty">Sin resultados con estos filtros.</div>'; return; }
+  // orden
+  const mode=$('orden').value;
+  let arr=[...ev];
+  if(mode==='mag')arr.sort((a,b)=>b.mag-a.mag);
+  else if(mode==='dist'&&S.center)arr.sort((a,b)=>hav(S.center.lat,S.center.lon,a.lat,a.lon)-hav(S.center.lat,S.center.lon,b.lat,b.lon));
+  else arr.sort((a,b)=>b.time-a.time);
+
+  list.innerHTML='';
+  arr.forEach(e=>{
+    const isNew=fresh&&fresh.has(e.id);
+    const col=magColor(e.mag);
+    const d=S.center?hav(S.center.lat,S.center.lon,e.lat,e.lon):null;
+    const row=document.createElement('div');
+    row.className='q'+(isNew?' new':'');
+    row.innerHTML=`<div class="m" style="background:${col}">${e.mag.toFixed(1)}</div>
+      <div><div class="p">${e.place}${isNew?'<span class="nb">nuevo</span>':''}</div>
+      <div class="mt">Prof. ${isFinite(e.depth)?e.depth.toFixed(1):'—'} km${d!==null?` · a ${d.toFixed(0)} km`:''}</div></div>
+      <div class="w">${fmtRel(e.time)}<br><span style="opacity:.6">${fmtD(e.time)}</span></div>`;
+    const mk=L.circleMarker([e.lat,e.lon],{radius:3+e.mag*2,color:col,weight:isNew?3:1,
+      fillColor:col,fillOpacity:isNew?.85:.55}).addTo(markers)
+      .bindPopup(`<b>M ${e.mag.toFixed(1)}</b><br>${e.place}<br>${fmtD(e.time)}<br>Prof. ${isFinite(e.depth)?e.depth.toFixed(1):'—'} km`);
+    row.addEventListener('click',()=>focusEvent(e.lat,e.lon,mk));
+    list.appendChild(row);
+  });
+}
+$('orden').addEventListener('change',()=>renderMap());
+$('verMag').addEventListener('change',()=>{renderMap();savePrefs();});
+
+/* ---------- MÓDULO NIDOS ---------- */
+$('nmode').addEventListener('change',e=>{
+  $('nrWrap').style.display=e.target.value==='fixed'?'':'none';
+  rebuildNests();
+});
+$('nestR').addEventListener('change',rebuildNests);
+function rebuildNests(){
+  if(!S.events.length)return;
+  S.nests=buildNests(S.events,$('nmode').value,parseFloat($('nestR').value)).map(analyzeNest);
+  if(S.sel>=S.nests.filter(n=>n.members.length>=2).length)S.sel=0;
+  renderNests();renderMig();
+}
+function analyzeNest(n){
+  const{main,members}=n;
+  const af=members.filter(e=>e.time>main.time).map(e=>({...e,
+    dt:(e.time-main.time)/86400000,dist:hav(main.lat,main.lon,e.lat,e.lon),
+    az:azim(main.lat,main.lon,e.lat,e.lon)}));
+  const last=members.reduce((a,b)=>b.time>a.time?b:a);
+  const first=members.reduce((a,b)=>b.time<a.time?b:a);
+  const dp=members.map(e=>e.depth).filter(d=>isFinite(d));
+  const susp=dp.filter(d=>d===0||d===5||d===10).length;
+  let fitDist=null,drift=0,driftDir='—',R=0,R2=0,axAz=0,meanDir='—';
+  if(af.length>=5){
+    fitDist=linreg(af.map(a=>({x:Math.sqrt(a.dt),y:a.dist})));
+    const s=[...af].sort((a,b)=>a.dt-b.dt),h=Math.floor(s.length/2);
+    if(h>=2){
+      const cen=A=>({lat:A.reduce((q,a)=>q+a.lat,0)/A.length,lon:A.reduce((q,a)=>q+a.lon,0)/A.length});
+      const c1=cen(s.slice(0,h)),c2=cen(s.slice(h));
+      drift=hav(c1.lat,c1.lon,c2.lat,c2.lon);
+      driftDir=ROSE[Math.round(azim(c1.lat,c1.lon,c2.lat,c2.lon)/22.5)%16];
+    }
+    const vx=af.reduce((q,a)=>q+Math.cos(a.az*Math.PI/180),0)/af.length;
+    const vy=af.reduce((q,a)=>q+Math.sin(a.az*Math.PI/180),0)/af.length;
+    R=Math.hypot(vx,vy);meanDir=ROSE[Math.round(((Math.atan2(vy,vx)*180/Math.PI+360)%360)/22.5)%16];
+    const wx=af.reduce((q,a)=>q+Math.cos(2*a.az*Math.PI/180),0)/af.length;
+    const wy=af.reduce((q,a)=>q+Math.sin(2*a.az*Math.PI/180),0)/af.length;
+    R2=Math.hypot(wx,wy);axAz=((Math.atan2(wy,wx)*180/Math.PI)/2+360)%180;
+  }
+  const hrs=(Date.now()-last.time)/3600000;
+  const trend=nestTrend(n,S.b,S.Mc);
+  // Estado combinando actividad reciente y tendencia proyectada
+  let state='i';
+  if(members.length>=3){
+    if(hrs<24) state = trend && trend.toDaily<=0 ? 'd' : 'a';
+    else state='x';
+  }
+  return{...n,af,last,first,trend,
+    depthMin:dp.length?Math.min(...dp):null,depthMax:dp.length?Math.max(...dp):null,
+    depthMean:dp.length?dp.reduce((a,b)=>a+b,0)/dp.length:null,
+    suspPct:dp.length?susp/dp.length*100:0,
+    spanDays:(last.time-first.time)/86400000,hrs,state,
+    fitDist,drift,driftDir,R,R2,axAz,meanDir,
+    maxDist:af.length?Math.max(...af.map(a=>a.dist)):0};
+}
+
+function renderNests(){
+  const body=$('nestBody');
+  const real=S.nests.filter(n=>n.members.length>=2);
+  const iso=S.nests.filter(n=>n.members.length<2);
+  if(!S.events.length){ body.innerHTML='<div class="panel"><div class="empty">Sin datos. Consulta una zona.</div></div>'; return; }
+  const act=real.filter(n=>n.state==='a');
+  const dec=real.filter(n=>n.state==='d');
+
+  let h=`<div class="panel"><div class="cards">
+    <div class="cell"><div class="k">Nidos</div><div class="v">${real.length}<small>${iso.length} aislados</small></div></div>
+    <div class="cell"><div class="k">Activos</div><div class="v" style="color:${act.length>1?'var(--alert)':'var(--paper)'}">${act.length}<small>sin señal de descenso</small></div></div>
+    <div class="cell"><div class="k">Decayendo</div><div class="v" style="color:var(--amber)">${dec.length}<small>tasa ya bajando</small></div></div>
+    <div class="cell"><div class="k">Total eventos</div><div class="v">${S.events.length}<small>${S.days} d · ${S.source}</small></div></div>
+  </div></div>`;
+
+  if(act.length>1){
+    h+=`<div class="panel"><div class="flag bad"><b>Varios focos activos a la vez.</b>
+      Hay ${act.length} nidos con actividad reciente y sin descenso claro. Tratar toda la zona como una única
+      serie de réplicas —lo que hace la pestaña Pronóstico— daría un ajuste engañoso. Aquí cada nido lleva su propia curva.</div></div>`;
+  }
+  if(!real.length) h+=`<div class="panel"><div class="empty">Ningún nido con el radio elegido: todos los eventos quedan aislados.<br>Prueba a aumentar el radio del nido.</div></div>`;
+
+  real.forEach((n,i)=>{
+    const col=NCOL[i%NCOL.length];
+    const S_={a:['st-a','Activo'],d:['st-d','Decayendo'],x:['st-x','Latente'],i:['st-i','Escaso']}[n.state];
+    const nb=Math.min(14,Math.max(1,Math.ceil(n.spanDays)));
+    const bars=[];
+    for(let b=0;b<nb;b++){
+      const t0=n.first.time+(b/nb)*(n.last.time-n.first.time);
+      const t1=n.first.time+((b+1)/nb)*(n.last.time-n.first.time);
+      bars.push(n.members.filter(e=>e.time>=t0&&e.time<t1).length);
+    }
+    const bmax=Math.max(...bars,1);
+    const tr=n.trend;
+    h+=`<div class="nest ${i===S.sel?'sel':''}" style="border-left-color:${col}" data-i="${i}">
+      <div class="nh">
+        <div class="nm" style="background:${magColor(n.main.mag)}">${n.main.mag.toFixed(1)}</div>
+        <div class="nbody">
+          <div class="nt">Nido ${i+1} · ${n.main.place}</div>
+          <div class="nmeta">
+            ${n.members.length} ev · radio ${n.R.toFixed(1)} km · ext. ${n.maxDist.toFixed(1)} km${n.depthMean!==null?` · prof. ${n.depthMean.toFixed(1)} km`:''}<br>
+            ${tr
+              ? `p = ${tr.om.p.toFixed(2)} · tasa actual ${tr.rateNow<0.1?'<0,1':tr.rateNow.toFixed(1)}/día · <b style="color:${tr.toDaily>0?'var(--amber)':'var(--safe)'}">${tr.toDaily>0?`baja de 1/día en ${fmtDur(tr.toDaily)}`:'ya por debajo de 1/día'}</b>`
+              : `último ${fmtRel(n.last.time)} · réplicas insuficientes para tendencia`}
+          </div>
+        </div>
+        <span class="nst ${S_[0]}">${S_[1]}</span>
+      </div>
+      <div class="nbars">${bars.map(b=>`<i style="background:${b?col:'var(--line)'};opacity:${b?(0.3+0.7*b/bmax):1}"></i>`).join('')}</div>
+    </div>`;
+  });
+
+  h+=`<div class="panel"><div class="note">
+    <b>Cómo se forman.</b> Se toma el sismo mayor sin asignar, se agrupan los eventos dentro de su radio, y se repite.
+    Las barras muestran el reparto temporal del nido, de antiguo a reciente.
+    <br><br><b>La tendencia es por nido.</b> Cada foco tiene su propio ajuste de Omori, así que su ritmo de descenso
+    se estima con sus datos y no con los del vecino. «Baja de 1/día en X» es una proyección de la curva ajustada,
+    no una fecha de fin: Omori decae asintóticamente y siempre puede haber una réplica tardía.
+    <br><br><b>El radio lo decide todo.</b> Focos separados por menos del doble del radio se fusionan. En la Vega de
+    Granada, Alhendín y Gójar distan unos 2 km: con radio de 10 km saldría un solo nido y hacen falta 1–2 km para separarlos.
+  </div></div>`;
+  body.innerHTML=h;
+  body.querySelectorAll('.nest').forEach(el=>el.addEventListener('click',()=>{
+    S.sel=+el.dataset.i;renderNests();
+    $('s-geo').click();
+  }));
+}
+
+function renderMig(){
+  const body=$('migBody');
+  const real=S.nests.filter(n=>n.members.length>=2);
+  if(!real.length){ body.innerHTML='<div class="panel"><div class="empty">No hay nidos que analizar.</div></div>'; return; }
+  const idx=Math.min(S.sel,real.length-1),n=real[idx],af=n.af;
+  const opts=real.map((x,i)=>`<option value="${i}" ${i===idx?'selected':''}>Nido ${i+1} · M${x.main.mag.toFixed(1)} · ${x.members.length} ev · ${x.main.place}</option>`).join('');
+  const tr=n.trend;
+
+  let h=`<div class="panel pad"><label for="nsel">Nido analizado</label><select id="nsel">${opts}</select></div>`;
+
+  // --- Bloque de tendencia proyectada ---
+  if(tr){
+    const rows=tr.horizons.map(hz=>{
+      const cells=hz.probs.map(pr=>{
+        const cl=pr.p>=.5?'hi':pr.p<.1?'lo':'';
+        return `<td class="n"><div style="display:flex;align-items:center;gap:7px">
+          <span style="min-width:34px">${(pr.p*100).toFixed(pr.p*100<1?1:0)} %</span>
+          <span class="pbar" style="flex:1"><i class="${cl}" style="width:${(pr.p*100).toFixed(1)}%"></i></span></div></td>`;
+      }).join('');
+      return `<tr><td>${hz.l}</td><td class="n">${hz.n<0.05?'<0,1':hz.n.toFixed(1)}</td>${cells}</tr>`;
+    }).join('');
+    h+=`<div class="panel">
+      <div class="cards">
+        <div class="cell"><div class="k">Tasa ahora</div><div class="v">${tr.rateNow<0.1?'<0,1':tr.rateNow.toFixed(1)}<small>réplicas/día</small></div></div>
+        <div class="cell"><div class="k">Exponente p</div><div class="v">${tr.om.p.toFixed(2)}<small>R² = ${tr.om.r2.toFixed(2)}</small></div></div>
+        <div class="cell"><div class="k">Baja de 1/día</div><div class="v" style="color:${tr.toDaily>0?'var(--amber)':'var(--safe)'}">${tr.toDaily>0?fmtDur(tr.toDaily):'ya'}</div></div>
+        <div class="cell"><div class="k">Baja de 1/semana</div><div class="v">${tr.toWeekly>0?fmtDur(tr.toWeekly):'ya'}</div></div>
+      </div>
+      <div class="pad">
+        <h3>Proyección de la tasa</h3>
+        <p class="cnote">Tramo azul: periodo ya observado. Tramo rojo discontinuo: proyección de la curva ajustada. La línea ámbar marca 1 réplica/día.</p>
+        <canvas id="qT"></canvas>
+      </div>
+      <table>
+        <thead><tr><th>Horizonte</th><th>Réplicas esperadas</th>${tr.horizons[0].probs.map(p=>`<th>P(≥M${p.M.toFixed(1)})</th>`).join('')}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="note">
+        Proyección basada solo en las ${tr.afN} réplicas de <b>este</b> nido.
+        ${tr.om.r2<0.6?'<b style="color:var(--alert)">El ajuste es pobre (R² bajo): trata las cifras como muy orientativas.</b>':''}
+        Las probabilidades combinan el número esperado con la proporción de magnitudes de Gutenberg-Richter (b = ${tr.b.toFixed(2)}).
+        Omori no contempla que una réplica supere al principal —ocurre en torno al 5 % de las series— ni la activación de fallas vecinas.
+      </div>
+    </div>`;
+  }else{
+    h+=`<div class="panel"><div class="empty">Este nido no tiene réplicas suficientes (mínimo 10 repartidas en el tiempo) para ajustar una tendencia.</div></div>`;
+  }
+
+  if(af.length<5){
+    body.innerHTML=h+`<div class="panel"><div class="empty">Con ${af.length} réplica${af.length===1?'':'s'} no se puede medir geometría.</div></div>`;
+    bindNsel();
+    if(tr)try{drawTrend($('qT'),tr);}catch(e){console.warn(e);}
+    return;
+  }
+
+  const migr=n.fitDist&&n.fitDist.m>0&&n.fitDist.r2>0.15;
+  const dir=n.R>0.5,bil=n.R2>0.4&&n.R<=0.5;
+  const axD=`${ROSE[Math.round(n.axAz/22.5)%16]}–${ROSE[Math.round(((n.axAz+180)%360)/22.5)%16]}`;
+
+  h+=`<div class="panel"><div class="cards">
+      <div class="cell"><div class="k">Principal</div><div class="v">M${n.main.mag.toFixed(1)}<small>${n.main.place}</small></div></div>
+      <div class="cell"><div class="k">Réplicas</div><div class="v">${af.length}<small>${n.spanDays.toFixed(1)} d de serie</small></div></div>
+      <div class="cell"><div class="k">Extensión</div><div class="v">${n.maxDist.toFixed(1)}<small>km máx.</small></div></div>
+      <div class="cell"><div class="k">Deriva</div><div class="v" style="color:${n.drift>3?'var(--alert)':'var(--paper)'}">${n.drift.toFixed(1)}<small>km hacia ${n.driftDir}</small></div></div>
+      <div class="cell"><div class="k">Alineación</div><div class="v" style="color:${dir||bil?'var(--amber)':'var(--paper)'}">${Math.round(Math.max(n.R,n.R2)*100)}%<small>${dir?`hacia ${n.meanDir}`:bil?`eje ${axD}`:'dispersa'}</small></div></div>
+    </div></div>
+    ${n.suspPct>40?`<div class="panel"><div class="flag bad"><b>Aviso de calidad:</b> el ${n.suspPct.toFixed(0)} % de las profundidades son exactamente 0, 5 o 10 km, valores fijados por defecto en soluciones automáticas. Los gráficos de profundidad reflejan el algoritmo de localización, no la falla real.</div></div>`:''}
+    <div class="grid2">
+      <div class="panel"><div class="pad"><h2>Distancia vs tiempo</h2>
+        <p class="cnote">Curva roja: ajuste difusivo r = r₀ + k·√t.</p>
+        <div class="legend"><span><i class="sw" style="background:linear-gradient(90deg,#6fb3c7,#d9a441,#e8542a)"></i> primeras → últimas</span><span>tamaño = magnitud</span></div>
+        <canvas id="q1"></canvas></div>
+        <div class="note">${n.fitDist?`k = <b>${n.fitDist.m.toFixed(2)} km/√día</b> (R² = ${n.fitDist.r2.toFixed(2)}). ${migr?'Hay expansión medible.':'Sin expansión clara.'}`:'Datos insuficientes.'}</div></div>
+      <div class="panel"><div class="pad"><h2>Planta del nido</h2>
+        <p class="cnote">Vista cenital centrada en el principal (cruz). Color = momento.</p>
+        <canvas id="q3"></canvas></div>
+        <div class="note">Direccional <b>${(n.R*100).toFixed(0)} %</b> · eje <b>${(n.R2*100).toFixed(0)} %</b>. ${dir?`Ruptura unilateral hacia el <b>${n.meanDir}</b>.`:bil?`Ruptura bilateral sobre eje <b>${axD}</b>.`:'Sin plano preferente evidente.'}</div></div>
+      <div class="panel"><div class="pad"><h2>Profundidad vs tiempo</h2>
+        <p class="cnote">Eje invertido: abajo es más profundo.</p>
+        <canvas id="q2"></canvas></div>
+        <div class="note">Rango <b>${n.depthMin!==null?`${n.depthMin.toFixed(1)}–${n.depthMax.toFixed(1)} km`:'—'}</b>. Una franja estrecha sugiere un único plano activo.</div></div>
+      <div class="panel"><div class="pad"><h2>Sección</h2>
+        <p class="cnote">Corte vertical distancia/profundidad.</p>
+        <canvas id="q4"></canvas></div>
+        <div class="note">Una nube dispersa en profundidad sugiere varios segmentos o errores de localización grandes.</div></div>
+    </div>`;
+  body.innerHTML=h;
+  bindNsel();
+  const wd=af.filter(a=>isFinite(a.depth));
+  try{
+    if(tr)drawTrend($('qT'),tr);
+    drawDistTime($('q1'),af,n.fitDist);
+    drawPlan($('q3'),n.main,af);
+    if(wd.length){drawDepthTime($('q2'),wd);drawSection($('q4'),wd);}
+  }catch(e){console.warn('Gráficos del nido:',e);}
+}
+function bindNsel(){
+  const s=$('nsel');
+  if(s)s.addEventListener('change',e=>{S.sel=+e.target.value;renderMig();renderNests();});
+}
+
+/* ---------- MÓDULO PRONÓSTICO ---------- */
+function renderOm(){
+  const body=$('omBody'),ev=S.events;
+  if(ev.length<15){ body.innerHTML=`<div class="panel"><div class="empty">Solo ${ev.length} eventos. El ajuste de Omori necesita una serie de réplicas.</div></div>`; return; }
+  const main=ev.reduce((a,b)=>b.mag>a.mag?b:a);
+  const af=ev.filter(e=>e.time>main.time);
+  const fit=fitOmori(af.map(e=>(e.time-main.time)/86400000));
+  if(!fit){ body.innerHTML=`<div class="panel"><div class="empty">El sismo mayor es <b>M${main.mag.toFixed(1)}</b> (${main.place}, ${fmtRel(main.time)}) pero solo tiene ${af.length} eventos posteriores.<br>Hacen falta ~10 réplicas repartidas en el tiempo.</div></div>`; return; }
+  const now=(Date.now()-main.time)/86400000;
+  const Mc=S.Mc??1.5,b=S.b??1.0;
+  const ths=[Mc+1,Mc+2].map(v=>+v.toFixed(1));
+  const rows=[{l:'24 h',d:1},{l:'7 días',d:7},{l:'30 días',d:30}].map(hz=>{
+    const n=Math.max(0,omoriExpected(fit,now,now+hz.d));
+    const cells=ths.map(M=>{const p=pOne(n*10**(-b*(M-Mc)));
+      return `<td class="n">${(p*100).toFixed(p*100<1?1:0)} %</td>`;}).join('');
+    return `<tr><td>${hz.l}</td><td class="n">${n<0.05?'<0,1':n.toFixed(1)}</td>${cells}</tr>`;
+  }).join('');
+  const q=fit.r2>=.85?['bueno','var(--safe)']:fit.r2>=.6?['aceptable','var(--amber)']:['pobre','var(--alert)'];
+  const multi=S.nests.filter(n=>n.members.length>=2&&n.state==='a').length;
+  body.innerHTML=`
+    ${multi>1?`<div class="panel"><div class="flag bad"><b>Atención:</b> hay ${multi} focos activos simultáneos en esta zona.
+      Este ajuste los trata como una sola serie con un único principal, lo que distorsiona el resultado.
+      Usa el módulo <b>Nidos</b> para ver cada foco por separado.</div></div>`:''}
+    <div class="panel"><div class="cards">
+      <div class="cell"><div class="k">Principal</div><div class="v">M${main.mag.toFixed(1)}<small>${main.place}</small></div></div>
+      <div class="cell"><div class="k">Ocurrió</div><div class="v" style="font-size:17px">${fmtRel(main.time)}<small>${fmtD(main.time)}</small></div></div>
+      <div class="cell"><div class="k">Réplicas</div><div class="v">${af.length}</div></div>
+      <div class="cell"><div class="k">Exponente p</div><div class="v">${fit.p.toFixed(2)}</div></div>
+      <div class="cell"><div class="k">Ajuste</div><div class="v" style="color:${q[1]};font-size:17px">${q[0]}<small>R² = ${fit.r2.toFixed(2)}</small></div></div>
+    </div></div>
+    <div class="grid2">
+      <div class="panel"><div class="pad"><h2>Decaimiento observado</h2>
+        <p class="cnote">Puntos: tasa real por día en intervalos logarítmicos. Línea: Omori-Utsu ajustada.</p>
+        <canvas id="qO"></canvas></div></div>
+      <div class="panel">
+        <div class="lhead"><h2>Réplicas esperadas</h2><span style="font-size:10.5px;color:var(--ink-dim)">desde ahora</span></div>
+        <table><thead><tr><th>Horizonte</th><th>Nº esperado</th>${ths.map(M=>`<th>P(≥M${M.toFixed(1)})</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+        <div class="note">«P(≥M4,0) = 12 %» significa que cabe esperar al menos una réplica así en 12 de cada 100 escenarios equivalentes. El exponente <b>p = ${fit.p.toFixed(2)}</b> mide la rapidez del decaimiento; cerca de 1 es lo típico.${fit.r2<.6?'<br><b style="color:var(--alert)">Ajuste pobre: cifras muy orientativas.</b>':''}</div>
+      </div>
+    </div>`;
+  try{drawOmori($('qO'),fit);}catch(e){console.warn(e);}
+}
+function renderGRTab(){
+  const body=$('grBody'),ev=S.events;
+  const dc=decluster(ev),bg=dc.background;
+  const mags=bg.map(e=>e.mag).filter(isFinite);
+  const Mc=estimateMc(mags),bf=Mc!==null?bValue(mags,Mc):null;
+  if(!bf){
+    body.innerHTML=`<div class="panel"><div class="empty">Muestra insuficiente tras declusterizar: ${mags.length} sismos independientes de ${ev.length} (${dc.removed} eran réplicas).<br>Hacen falta ~25 por encima de Mc. Amplía radio o periodo.</div></div>`;
+    return;
+  }
+  const years=S.days/365.25;
+  const nMc=mags.filter(m=>m>=Mc-.05).length,rate=nMc/years,aV=Math.log10(rate)+bf.b*Mc;
+  const magsRaw=ev.map(e=>e.mag).filter(isFinite);
+  const McR=estimateMc(magsRaw),bR=McR!==null?bValue(magsRaw,McR):null;
+  const pct=ev.length?dc.removed/ev.length*100:0;
+  const spans=[{l:'1 año',y:1},{l:'10 años',y:10},{l:'50 años',y:50}];
+  const rows=[Mc+1,Mc+1.5,Mc+2,Mc+2.5].map(v=>+v.toFixed(1)).map(M=>{
+    const lam=10**(aV-bf.b*M),rp=lam>0?1/lam:Infinity;
+    const cells=spans.map(s=>{const p=pOne(lam*s.y),cl=p>=.5?'hi':p<.1?'lo':'';
+      return `<td class="n"><div style="display:flex;align-items:center;gap:7px"><span style="min-width:34px">${(p*100).toFixed(p*100<1?1:0)} %</span><span class="pbar" style="flex:1"><i class="${cl}" style="width:${(p*100).toFixed(1)}%"></i></span></div></td>`;}).join('');
+    return `<tr><td><b>M ≥ ${M.toFixed(1)}</b></td><td class="n">${rp===Infinity?'—':rp<1?`${(rp*12).toFixed(0)} meses`:`${rp.toFixed(0)} años`}</td>${cells}</tr>`;
+  }).join('');
+  body.innerHTML=`
+    <div class="panel"><div class="cards">
+      <div class="cell"><div class="k">b-value</div><div class="v">${bf.b.toFixed(2)}<small>± ${bf.sigma.toFixed(2)}</small></div></div>
+      <div class="cell"><div class="k">Mc</div><div class="v">${Mc.toFixed(1)}</div></div>
+      <div class="cell"><div class="k">Réplicas descartadas</div><div class="v" style="color:${pct>50?'var(--amber)':'var(--paper)'}">${dc.removed}<small>${pct.toFixed(0)} % · ${dc.clusters} racimos</small></div></div>
+      <div class="cell"><div class="k">Sismos de fondo</div><div class="v">${bg.length}<small>muestra útil ${bf.n}</small></div></div>
+      <div class="cell"><div class="k">Tasa ≥ Mc</div><div class="v">${rate<1?rate.toFixed(2):rate.toFixed(0)}<small>por año</small></div></div>
+    </div></div>
+    ${bR?`<div class="panel"><div class="note" style="border-top:none"><b>Efecto de la declusterización.</b> Con el catálogo crudo el b-value sería <b>${bR.b.toFixed(2)}</b> (Mc ${McR.toFixed(1)}); sin racimos queda en <b>${bf.b.toFixed(2)}</b> (Mc ${Mc.toFixed(1)}). ${Math.abs(bR.b-bf.b)>=.1?`La diferencia de ${Math.abs(bR.b-bf.b).toFixed(2)} es apreciable: las réplicas habrían ${bR.b>bf.b?'inflado':'reducido'} el resultado y con él toda la tabla.`:'La diferencia es pequeña: en esta ventana no domina ninguna serie de réplicas.'}</div></div>`:''}
+    <div class="grid2">
+      <div class="panel"><div class="pad"><h2>Magnitud – frecuencia</h2>
+        <p class="cnote">Solo sismos de fondo. Claros: por encima de Mc, fiables. Oscuros: por debajo, catálogo incompleto.</p>
+        <canvas id="qG"></canvas></div></div>
+      <div class="panel">
+        <div class="lhead"><h2>Probabilidad</h2><span style="font-size:10.5px;color:var(--ink-dim)">Poisson</span></div>
+        <table><thead><tr><th>Magnitud</th><th>Retorno</th>${spans.map(s=>`<th>${s.l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+        <div class="note">Extrapola la tasa observada en ${years<1?`${S.days} días`:`${years.toFixed(1)} años`} hacia magnitudes mayores. Cuanto más lejos de los datos reales, menos fiable.${years<1?'<br><b style="color:var(--alert)">Ventana menor de un año: demasiado corta para peligrosidad a largo plazo.</b>':''}</div>
+      </div>
+    </div>
+    <div class="panel"><div class="note" style="border-top:none"><b>Límites.</b> Poisson supone independencia y tasa constante. La independencia se fuerza con Gardner-Knopoff, que usa ventanas fijas calibradas en California en 1974 y puede descartar de más o de menos. La tasa constante es discutible a escala de ciclo sísmico. No usa geología ni fallas concretas. Los mapas oficiales (NCSE-02) incorporan todo eso.</div></div>`;
+  try{drawGR($('qG'),mags,Mc,bf);}catch(e){console.warn(e);}
+}
+
+/* ==================================================================
+   MÓDULO RESUMEN — respuesta en lenguaje llano, derivada de los datos
+   Clasifica la situación con el catálogo real y redacta en consecuencia.
+   No contiene texto fijo sobre "lo que está pasando": todo sale de los eventos.
+   ================================================================== */
+
+// Umbral aproximado a partir del cual un sismo somero se nota
+const FELT=2.5;
+
+function classify(){
+  const ev=S.events;
+  if(!ev.length)return{code:'none'};
+  const now=Date.now();
+  const big=ev.reduce((a,b)=>b.mag>a.mag?b:a);
+  const felt=ev.filter(e=>e.mag>=FELT);
+  const last24=ev.filter(e=>now-e.time<864e5);
+  const felt24=last24.filter(e=>e.mag>=FELT);
+  const last7=ev.filter(e=>now-e.time<7*864e5);
+  const daysSinceBig=(now-big.time)/864e5;
+  // El nido con más actividad reciente manda en el diagnóstico
+  const real=S.nests.filter(n=>n.members.length>=2);
+  const act=real.filter(n=>n.state==='a'||n.state==='d');
+  const lead=real.find(n=>n.main.id===big.id)||real[0]||null;
+  const tr=lead?lead.trend:null;
+
+  let code;
+  if(big.mag>=4.5&&daysSinceBig<=10)code='fuerte';
+  else if(big.mag>=3.5&&daysSinceBig<=14&&felt.length>=3)code='serie';
+  else if(felt24.length>=1)code='menor';
+  else if(felt.length>=1)code='reciente';
+  else code='tranquilo';
+  return{code,big,felt,felt24,last24,last7,daysSinceBig,real,act,lead,tr,total:ev.length};
+}
+
+
+/* Explicación del ritmo de las réplicas. Es lo que más angustia genera
+   y casi nunca se cuenta: la gente cree que "muy seguidas" significa
+   "va a peor", cuando es exactamente lo que marca la estadística. */
+function bloqueRitmo(c){
+  if(c.code==='tranquilo')return '';
+  const reinicio=c.act.length>1||(c.real.length>1&&c.real.some(n=>n.main.id!==c.big.id&&n.main.mag>=3.5&&(Date.now()-n.main.time)/864e5<c.daysSinceBig));
+  return t(`
+    <p style="margin:0 0 10px">Las réplicas <b>no se reparten por igual en el tiempo</b>: se amontonan al
+    principio y luego se van espaciando. Como referencia, alrededor de la mitad de todas las que va a
+    haber ocurren el primer día, y la mitad de las que queden, en la semana siguiente. Por eso al
+    principio parecen constantes y a los diez días parecen sueltas, aunque el descenso sea suave.</p>
+    <p style="margin:0 0 10px">Además llegan <b>en racimos, no con regularidad</b>. Puedes notar tres en
+    veinte minutos y después seis horas de calma. Eso es normal y no significa que vaya a más: es cómo
+    se comporta este fenómeno, no una señal de nada.</p>
+    ${reinicio?`<p style="margin:0"><b style="color:var(--amber)">Y una réplica grande reinicia el reloj.</b>
+    Cuando dentro de la serie ocurre otro terremoto importante, este genera a su vez sus propias réplicas,
+    con su propia concentración inicial. Por eso el ritmo puede repuntar días después del primero en lugar
+    de bajar de forma limpia. Es lo que se aprecia ahora mismo en esta zona.</p>`:''}`,
+    `
+    <p style="margin:0 0 10px">Aftershocks are <b>not spread evenly over time</b>: they cluster at the start
+    and then space out. As a rule of thumb, about half of all the aftershocks that will occur happen on the
+    first day, and half of the rest during the following week. That's why they feel constant at first and
+    occasional ten days later, even though the decline is gradual.</p>
+    <p style="margin:0 0 10px">They also arrive <b>in bursts, not at regular intervals</b>. You may feel three
+    in twenty minutes and then six quiet hours. That is normal and does not mean things are getting worse —
+    it's how this phenomenon behaves, not a warning sign.</p>
+    ${reinicio?`<p style="margin:0"><b style="color:var(--amber)">And a large aftershock resets the clock.</b>
+    When another significant earthquake occurs within the sequence, it produces its own aftershocks, with its
+    own initial burst. That's why the rate can rise again days later instead of declining smoothly. That is
+    what this area is showing right now.</p>`:''}`);
+}
+
+/* Seguridad. Terminología tomada literal de las fuentes oficiales en inglés
+   ("Drop, Cover and Hold On"): traducirla yo sería empeorarla justo donde
+   menos margen hay. */
+function bloqueSeguridad(grave,R){
+  const dur=t([
+    ['Al suelo','Ponte sobre manos y rodillas antes de que el movimiento te tire.'],
+    ['Cúbrete','Bajo una mesa resistente, protegiendo cabeza y cuello. Si no hay mueble, contra un muro interior y lejos de ventanas.'],
+    ['Agárrate','Sujeta el mueble y muévete con él hasta que pare.'],
+    ['No salgas mientras tiembla','Ni escaleras ni ascensor. La mayoría de heridos se producen al intentar huir durante la sacudida.']
+  ],[
+    ['Drop','Get onto your hands and knees before the shaking knocks you down.'],
+    ['Cover','Get under a sturdy table, protecting head and neck. If there is no furniture, move against an interior wall, away from windows.'],
+    ['Hold On','Hold on to the furniture and move with it until the shaking stops.'],
+    ['Do not go outside while it shakes','No stairs, no lift. Most injuries happen while trying to flee during the shaking.']
+  ]);
+  const desp=t([
+    ['Sal con calma','Cuando haya cesado, por la escalera, nunca en ascensor.'],
+    ['Aléjate de las fachadas','Cornisas, balcones y tejas son lo primero que cae en una réplica.'],
+    ['Comprueba gas y heridos','Si hueles gas: corta la llave, no acciones interruptores y ventila.'],
+    [R.em?`Llama al ${R.em} solo si hace falta`:'Emergencias, solo si hace falta','Heridos, fuego o riesgo de derrumbe. Para informarte, radio o fuentes oficiales: un SMS pasa cuando las llamadas no.']
+  ],[
+    ['Leave calmly','Once it has stopped, by the stairs, never the lift.'],
+    ['Keep away from façades','Cornices, balconies and roof tiles are the first things to fall in an aftershock.'],
+    ['Check for gas and injuries','If you smell gas: shut off the valve, do not flip switches, and ventilate.'],
+    [R.em?`Call ${R.em} only if needed`:'Emergency services, only if needed','Injuries, fire or collapse risk. For information use radio or official sources: a text message gets through when calls do not.']
+  ]);
+  const ant=t([
+    ['Fija lo que pueda caer','Estanterías altas, armarios y televisores a la pared. Es la medida más eficaz y se hace en una tarde.'],
+    ['Nada pesado sobre la cama','Ni cuadros ni baldas encima de donde duermes.'],
+    ['Lo básico junto a la cama','Linterna, agua, calzado cerrado y tu medicación habitual.'],
+    ['Acuerda un punto de encuentro','Con quien vivas, y ten localizada la llave del gas.']
+  ],[
+    ['Secure what can fall','Fix tall shelves, wardrobes and televisions to the wall. It is the single most effective step.'],
+    ['Nothing heavy over the bed','No pictures or shelves above where you sleep.'],
+    ['Basics by the bed','Torch, water, closed shoes and your regular medication.'],
+    ['Agree a meeting point','With whoever you live with, and know where the gas valve is.']
+  ]);
+  const tabla=(titulo,filas)=>`
+    <div class="pad" style="padding-bottom:4px"><h3>${titulo}</h3></div>
+    <div class="tblwrap"><table><tbody>${filas.map(a=>
+      `<tr><td style="width:36%;color:var(--paper);font-weight:500">${a[0]}</td><td style="color:var(--ink-dim)">${a[1]}</td></tr>`).join('')}</tbody></table></div>`;
+  return `
+    ${tabla(t('Mientras tiembla','While it is shaking'),dur)}
+    ${tabla(t('Justo después','Right afterwards'),desp)}
+    ${tabla(t('Antes: donde de verdad se gana','Beforehand: where it really counts'),ant)}
+    <div class="note">${t(
+      `<b>Señales para no volver a entrar:</b> grietas nuevas en muros de carga o pilares, puertas que ya no
+       encajan, suelos desnivelados o ruidos de crujido. Ante cualquiera de ellas, no duermas allí y pide
+       inspección técnica.`,
+      `<b>Signs not to go back in:</b> new cracks in load-bearing walls or columns, doors that no longer close,
+       uneven floors, or creaking noises. If you see any of these, do not sleep there and request a technical
+       inspection.`)}</div>`;
+}
+
+function renderSummary(){
+  const body=$('sumBody');
+  const c=classify();
+  const R=recFor(S.center&&S.center.cc);
+  const zona=S.center?S.center.label:'la zona';
+
+  if(c.code==='none'){
+    body.innerHTML=`<div class="panel"><div class="empty">
+      Sin datos todavía para ${zona}.<br>Si acabas de abrir la página, espera unos segundos.</div></div>`;
+    return;
+  }
+
+  // ---------- Titular y color según situación ----------
+  const HEAD={
+    fuerte:[t('Terremoto importante reciente','Significant recent earthquake'),'var(--alert)'],
+    serie:[t('Serie sísmica en curso','Ongoing earthquake sequence'),'var(--amber)'],
+    menor:[t('Temblores pequeños estos días','Small tremors these days'),'var(--amber)'],
+    reciente:[t('Actividad leve','Minor activity'),'var(--safe)'],
+    tranquilo:[t('Sin actividad destacable','No notable activity'),'var(--safe)']
+  }[c.code];
+
+  // ---------- 1. ¿QUÉ HA PASADO? ----------
+  let pasado;
+  if(c.code==='tranquilo'){
+    pasado=t(
+      `En los últimos ${S.days} días se han registrado <b>${c.total} terremotos</b> en ${zona} y
+       alrededores, todos por debajo de magnitud ${FELT}. Son movimientos que los aparatos detectan
+       pero que las personas no notan. Es la actividad de fondo normal.`,
+      `Over the last ${S.days} days, <b>${c.total} earthquakes</b> have been recorded in and around
+       ${zona}, all below magnitude ${FELT}. These are movements instruments detect but people do not
+       feel. This is normal background activity.`);
+  }else{
+    const cuando=fmtRel(c.big.time);
+    pasado=t(
+      `El mayor terremoto registrado ha sido de <b>magnitud ${c.big.mag.toFixed(1)}</b>, ${cuando}, con
+       epicentro en ${c.big.place}${isFinite(c.big.depth)?` y una profundidad de unos ${c.big.depth.toFixed(0)} km`:''}.
+       En total se han registrado <b>${c.total} temblores</b> en ${S.days} días, de los cuales
+       <b>${c.felt.length}</b> han superado la magnitud ${FELT}, que es aproximadamente a partir de la
+       que la gente los nota.`,
+      `The largest recorded earthquake was <b>magnitude ${c.big.mag.toFixed(1)}</b>, ${cuando}, centred on
+       ${c.big.place}${isFinite(c.big.depth)?`, at a depth of about ${c.big.depth.toFixed(0)} km`:''}.
+       In total <b>${c.total} tremors</b> have been recorded over ${S.days} days, of which
+       <b>${c.felt.length}</b> exceeded magnitude ${FELT}, roughly the point at which people start to
+       feel them.`);
+    if(c.last24.length){
+      pasado+=t(
+        ` En las últimas 24 horas ha habido <b>${c.last24.length}</b>${c.felt24.length?`, ${c.felt24.length} de ellos posiblemente perceptibles`:', ninguno de magnitud perceptible'}.`,
+        ` In the last 24 hours there have been <b>${c.last24.length}</b>${c.felt24.length?`, ${c.felt24.length} of them possibly noticeable`:', none of them large enough to feel'}.`);
+    }else{
+      pasado+=t(' En las últimas 24 horas no se ha registrado ninguno.',
+                ' None have been recorded in the last 24 hours.');
+    }
+    if(isFinite(c.big.depth)&&c.big.depth<=10&&c.big.mag>=3.5){
+      pasado+=t(
+        ` <span style="color:var(--amber)">Ha sido superficial, y eso hace que se sienta mucho más de lo
+         que su magnitud sugiere</span>: un terremoto somero sacude con fuerza una zona pequeña, mientras
+         que uno profundo se reparte y se suaviza.`,
+        ` <span style="color:var(--amber)">It was shallow, which makes it felt far more strongly than its
+         magnitude suggests</span>: a shallow earthquake shakes a small area hard, while a deep one spreads
+         out and softens.`);
+    }
+  }
+
+  // ---------- 2. ¿VA A SEGUIR? ----------
+  let seguir,seguirNota='';
+  if(c.code==='tranquilo'){
+    seguir=t(
+      `No hay ninguna serie en marcha. Esta zona seguirá teniendo pequeños movimientos de vez en cuando,
+       como siempre, sin que eso signifique nada especial.`,
+      `There is no sequence under way. This area will keep having small movements from time to time, as
+       it always has, without that meaning anything in particular.`);
+  }else if(c.tr){
+    const tr=c.tr;
+    // Se traduce el total esperado a los que la gente puede llegar a notar (>=FELT).
+    // Decir "147 temblores" asusta sin informar, cuando la mayoría son imperceptibles.
+    const frac=tr.Mc<FELT?Math.pow(10,-tr.b*(FELT-tr.Mc)):1;
+    const f24=tr.horizons[0].n*frac, f7=tr.horizons[1].n*frac;
+    const say=v=>v<0.5?t('menos de 1','fewer than 1'):Math.round(v);
+    seguir=t(
+      `Sí, es previsible que continúen las réplicas, cada vez menos frecuentes. Según cómo está decayendo
+       la serie hasta ahora, cabe esperar del orden de <b>${say(f24)}</b>
+       ${f24<1.5?'temblor perceptible':'temblores perceptibles'} en las próximas 24 horas y
+       <b>${say(f7)}</b> en la próxima semana. Contando también los que solo detectan los aparatos,
+       serían unos ${Math.round(tr.horizons[1].n)} en la semana.`,
+      `Yes, aftershocks are expected to continue, becoming less frequent. Based on how the sequence is
+       decaying so far, expect on the order of <b>${say(f24)}</b>
+       ${f24<1.5?'noticeable tremor':'noticeable tremors'} in the next 24 hours and <b>${say(f7)}</b>
+       over the coming week. Counting those only instruments detect, it would be around
+       ${Math.round(tr.horizons[1].n)} for the week.`);
+    seguir+= tr.toDaily>0
+      ? t(` El ritmo bajaría de un temblor al día dentro de <b>${fmtDur(tr.toDaily)}</b> aproximadamente.`,
+          ` The rate would drop below one tremor a day in roughly <b>${fmtDur(tr.toDaily)}</b>.`)
+      : t(` El ritmo ya ha bajado de un temblor al día.`,
+          ` The rate has already fallen below one tremor a day.`);
+    const pr=tr.horizons[1].probs[0];
+    if(pr){
+      const pc=Math.round(pr.p*100);
+      seguir+=t(
+        ` La probabilidad de que alguno de la próxima semana alcance magnitud ${pr.M.toFixed(1)} o más es
+         de aproximadamente <b>${pc} %</b>: es decir, ocurriría en ${pc} de cada 100 situaciones parecidas,
+         y no ocurriría en las otras ${100-pc}.`,
+        ` The chance that one of next week's reaches magnitude ${pr.M.toFixed(1)} or above is roughly
+         <b>${pc}%</b>: it would happen in ${pc} out of 100 comparable situations, and not in the other
+         ${100-pc}.`);
+    }
+    if(tr.om.r2<0.6)seguirNota=t(
+      'El cálculo se apoya en pocos datos todavía, así que estas cifras son muy orientativas.',
+      'The calculation still rests on limited data, so these figures are rough indications only.');
+  }else{
+    seguir=t(
+      `Todavía no hay suficientes datos para calcular cómo evolucionará. Lo habitual tras un terremoto es
+       que le sigan réplicas más pequeñas que van espaciándose con los días, pero nadie puede decir
+       cuántas ni cuándo terminarán exactamente.`,
+      `There is not enough data yet to model how this will evolve. Typically an earthquake is followed by
+       smaller aftershocks that space out over the days, but nobody can say how many or exactly when they
+       will stop.`);
+  }
+  if(c.act.length>1){
+    seguirNota+=(seguirNota?' ':'')+t(
+      `Hay <b>${c.act.length} focos activos a la vez</b> en la zona, no uno solo, así que la actividad
+       puede repuntar en un punto aunque baje en otro.`,
+      `There are <b>${c.act.length} active foci at once</b> in the area, not just one, so activity can
+       pick up at one spot while easing at another.`);
+  }
+
+  // ---------- 3. ¿QUÉ HAGO? ----------
+  const grave=c.code==='fuerte'||c.code==='serie';
+  const _acciones_obsoletas=grave?[
+    ['Durante un temblor','Agáchate, cúbrete bajo una mesa resistente y agárrate hasta que pare. No corras a la calle mientras tiembla: la mayoría de heridos se producen al huir, por caídas y objetos que se desprenden.'],
+    ['Aléjate de fachadas dañadas','Cornisas, balcones, tejas y muros agrietados son lo primero que cae en una réplica. Si tu edificio tiene daños visibles del temblor anterior, no te sitúes debajo.'],
+    ['Revisa tu vivienda','Busca grietas nuevas en muros de carga, puertas que ya no cierran, o suelos desnivelados. Si ves algo así, no duermas allí y pide una inspección técnica.'],
+    ['Asegura lo que pueda caer','Estanterías altas, televisores, cuadros pesados y objetos sobre las camas. Es lo más eficaz que puedes hacer en diez minutos.'],
+    ['Ten preparado lo básico','Linterna, agua, medicación habitual, calzado cerrado junto a la cama y el móvil cargado.'],
+    R.em?[`Llama al ${R.em}`,'Solo ante heridos, fuego, olor a gas o riesgo de derrumbe. Mantener las líneas libres permite atender las urgencias reales.']
+        :['Emergencias','Ten localizado el número de emergencias de tu país. Úsalo solo ante heridos, fuego, olor a gas o riesgo de derrumbe.']
+  ]:[
+    ['Asegura lo que pueda caer','Estanterías altas, televisores y objetos pesados sobre camas o sofás. Es la medida más eficaz y se hace en un rato.'],
+    ['Sabe qué hacer si tiembla','Agacharse, cubrirse bajo algo resistente y agarrarse hasta que pare. No salir corriendo mientras dura.'],
+    ['Ten lo básico a mano','Linterna, agua y calzado cerrado junto a la cama.'],
+    R.em?[`El ${R.em} es para emergencias`,'Ante heridos, fuego u olor a gas. Para saber si un temblor se ha registrado, consulta la fuente oficial en vez de llamar.']
+        :['Emergencias','Ten localizado el número de emergencias de tu país. Para saber si un temblor se ha registrado, consulta la fuente oficial en vez de llamar.']
+  ];
+
+  const ritmo=bloqueRitmo(c);
+  const seguridad=bloqueSeguridad(grave,R);
+
+  body.innerHTML=`
+    <div class="panel">
+      <div class="pad" style="border-left:4px solid ${HEAD[1]}">
+        <div class="k">${zona} · ${t(`últimos ${S.days} días`,`last ${S.days} days`)}</div>
+        <div style="font-family:var(--fd);font-weight:700;font-size:clamp(24px,5vw,34px);color:${HEAD[1]};line-height:1.05;margin:4px 0 0">${HEAD[0]}</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="pad"><h2>${t('¿Qué ha pasado?','What happened?')}</h2></div>
+      <div class="note" style="border-top:none;font-size:13px;padding-top:0">${pasado}</div>
+    </div>
+
+    <div class="panel">
+      <div class="pad"><h2>${t('¿Va a seguir?','Will it continue?')}</h2></div>
+      <div class="note" style="border-top:none;font-size:13px;padding-top:0">${seguir}</div>
+      ${seguirNota?`<div class="flag" style="margin:0 16px 14px">${seguirNota}</div>`:''}
+      <div class="note">${t(
+        `<b>Nadie puede predecir terremotos.</b> No existe forma de saber el día, la hora ni el lugar
+         exacto del próximo. Lo que hay arriba son probabilidades calculadas a partir de cómo se está
+         comportando esta serie, del mismo tipo que las que publican los organismos oficiales. Sirven
+         para hacerse una idea, no para tomar decisiones de seguridad.`,
+        `<b>Nobody can predict earthquakes.</b> There is no way to know the day, time or exact place of
+         the next one. What you see above are probabilities derived from how this sequence is behaving,
+         the same kind official agencies publish. They help you form a picture — they are not a basis
+         for safety decisions.`)}</div>
+    </div>
+
+    ${ritmo?`<div class="panel">
+      <div class="pad"><h2>${t('¿Por qué unas veces seguidas y otras no?','Why bursts and then quiet?')}</h2></div>
+      <div class="note" style="border-top:none;font-size:13px;padding-top:0">${ritmo}</div>
+    </div>`:''}
+
+    <div class="panel">
+      <div class="pad"><h2>${t('¿Qué hago?','What do I do?')}</h2></div>
+      ${seguridad}
+      <div class="note">${t(
+        `Fuente oficial para tu zona: <a href="${R.url}" target="_blank" rel="noopener">${R.urlN}</a>.
+         Sigue siempre las indicaciones de ${R.org} por delante de esta página.`,
+        `Official source for your area: <a href="${R.url}" target="_blank" rel="noopener">${R.urlN}</a>.
+         Always follow ${R.org} before this page.`)}</div>
+    </div>
+
+    <div class="panel">
+      <div class="note" style="border-top:none">${t(
+        `Este resumen se genera automáticamente a partir del catálogo de ${S.source}, con los ${c.total}
+         eventos registrados en ${S.days} días alrededor de ${zona}. Los catálogos automáticos se revisan
+         después, así que magnitudes y profundidades pueden cambiar en las horas siguientes a un terremoto.
+         Para el detalle técnico —decaimiento, focos, peligrosidad— usa las otras pestañas.
+         <br><br><b>Esto no es un servicio oficial.</b> Es un proyecto personal hecho con datos públicos.
+         Los métodos son los estándar de la disciplina; la implementación es mía y puede tener errores.
+         Si ves alguno, cuéntamelo — hay un formulario al final de la página.`,
+        `This overview is generated automatically from the ${S.source} catalogue, using the ${c.total} events
+         recorded over ${S.days} days around ${zona}. Automatic catalogues are reviewed afterwards, so
+         magnitudes and depths can change in the hours following an earthquake.
+         <br><br><b>This is not an official service.</b> It is a personal project built on public data.
+         The methods are standard in the field; the implementation is mine and may contain errors.
+         If you spot one, please tell me — there is a form at the bottom of the page.`)}
+      </div>
+    </div>`;
+}
+let inFlight=null,liveTimer=null,lastUpd=null;
+async function run(opts){
+  const silent=!!(opts&&opts.silent);
+  if(inFlight)inFlight.abort();
+  inFlight=new AbortController();
+  if(!silent)$('run').disabled=true;
+  const name=$('loc').value.trim();
+  const radiusKm=parseInt($('rad').value,10);
+  const days=parseInt($('per').value,10);
+  const minMag=parseFloat($('mag').value);
+  S.days=days;S.minMag=minMag;
+  try{
+    if(!silent)setStatus(`Consultando ${name}…`);
+    const g=await geocode(name);
+    S.center=g;
+    const{events:raw,source}=await fetchCatalog({...g,radiusKm},days,minMag,inFlight.signal);
+    // Los catálogos automáticos traen a veces registros incompletos: se descartan
+    // para que no aparezcan como «NaN» ni distorsionen los cálculos.
+    const events=raw.filter(e=>isFinite(e.time)&&isFinite(e.mag)&&isFinite(e.lat)&&isFinite(e.lon));
+    S.source=source;
+    S.dropped=raw.length-events.length;
+    // eventos nuevos respecto al refresco anterior
+    let fresh=null;
+    if(S.first){ fresh=new Set(events.filter(e=>!S.seen.has(e.id)).map(e=>e.id)); }
+    S.seen=new Set(events.map(e=>e.id));S.first=true;
+    S.events=events;
+    // parámetros globales usados por las tendencias por nido
+    const mg=events.map(e=>e.mag).filter(isFinite);
+    S.Mc=estimateMc(mg);
+    const bb=S.Mc!==null?bValue(mg,S.Mc):null;
+    S.b=bb?bb.b:null;
+
+    if(!silent||!homeView){
+      const z=radiusKm>150?7:radiusKm>75?8:radiusKm>35?9:10;
+      homeView={center:[g.lat,g.lon],zoom:z};
+      if(!userTouched||!silent){ map.setView(homeView.center,homeView.zoom); userTouched=false; }
+      if(centerMk)map.removeLayer(centerMk);
+      if(ringLayer)map.removeLayer(ringLayer);
+      centerMk=L.circleMarker([g.lat,g.lon],{radius:5,color:'#d8d4c4',weight:2,fillColor:'#d8d4c4',fillOpacity:1})
+        .addTo(map).bindTooltip(g.label);
+      ringLayer=L.circle([g.lat,g.lon],{radius:radiusKm*1000,color:'#9a9d92',weight:1,fillOpacity:.03,dashArray:'4 5'}).addTo(map);
+    }
+    updZInfo();
+
+    S.nests=buildNests(events,$('nmode').value,parseFloat($('nestR').value)).map(analyzeNest);
+    if(S.sel>=S.nests.filter(n=>n.members.length>=2).length)S.sel=0;
+
+    renderSummary();renderMap(fresh);renderNests();renderMig();renderOm();renderGRTab();
+    fillEewSources();
+
+    const nn=fresh?fresh.size:0;
+    setStatus(nn
+      ? `${nn} evento${nn===1?'':'s'} nuevo${nn===1?'':'s'} · ${events.length} en total · ${S.nests.filter(n=>n.members.length>=2).length} nidos · ${source}.`
+      : `${events.length} eventos · ${S.nests.filter(n=>n.members.length>=2).length} nidos · ${days} días · fuente ${source}.`);
+    lastUpd=Date.now();paintUpd();savePrefs();
+  }catch(e){
+    if(e.name==='AbortError')return;
+    setStatus(e.message||'Error al obtener datos.',true);
+  }finally{ inFlight=null;$('run').disabled=false; }
+}
+function paintUpd(){
+  if(!lastUpd){$('upd').textContent='';return;}
+  const s=Math.round((Date.now()-lastUpd)/1000);
+  const ago=s<60?`hace ${s}s`:fmtRel(lastUpd);
+  $('upd').textContent=liveTimer?`Actualizado ${ago} · cada 45 s`:`Actualizado ${ago}`;
+}
+setInterval(paintUpd,5000);
+$('live').addEventListener('click',()=>{
+  if(liveTimer){clearInterval(liveTimer);liveTimer=null;$('live').classList.remove('on');$('live').setAttribute('aria-pressed','false');}
+  else{liveTimer=setInterval(()=>run({silent:true}),45000);$('live').classList.add('on');$('live').setAttribute('aria-pressed','true');run({silent:true});}
+  paintUpd();savePrefs();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&liveTimer){clearInterval(liveTimer);liveTimer=null;$('live').dataset.r='1';}
+  else if(!document.hidden&&$('live').dataset.r){delete $('live').dataset.r;$('live').click();}
+});
+$('run').addEventListener('click',()=>run());
+$('loc').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
+['rad','per','mag'].forEach(id=>$(id).addEventListener('change',()=>{applyStatic();run();}));
+$('geo').addEventListener('click',()=>{
+  if(!navigator.geolocation){setStatus('Tu navegador no permite geolocalización.',true);return;}
+  $('geo').disabled=true;setStatus('Obteniendo tu ubicación…');
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const{latitude:la,longitude:lo}=pos.coords;
+    try{
+      const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${la}&lon=${lo}`,{headers:{'Accept-Language':'es'}});
+      const d=await r.json(),a=d.address||{};
+      const pl=a.city||a.town||a.village||a.county||a.state||`${la.toFixed(3)}, ${lo.toFixed(3)}`;
+      $('loc').value=pl;CIUDADES[pl.toLowerCase()]=[la,lo];
+    }catch(e){const raw=`${la.toFixed(4)}, ${lo.toFixed(4)}`;$('loc').value=raw;CIUDADES[raw.toLowerCase()]=[la,lo];}
+    $('geo').disabled=false;run();
+  },err=>{$('geo').disabled=false;setStatus(err.code===1?'Permiso de ubicación denegado.':'No se pudo obtener tu ubicación.',true);},
+  {enableHighAccuracy:false,timeout:10000,maximumAge:300000});
+});
+
+/* ---------- Preferencias ---------- */
+const PK='suite-sismica:v1';
+function savePrefs(){
+  try{localStorage.setItem(PK,JSON.stringify({loc:$('loc').value,rad:$('rad').value,per:$('per').value,
+    mag:$('mag').value,orden:$('orden').value,verMag:$('verMag').value,nmode:$('nmode').value,nestR:$('nestR').value,
+    zLock:$('zLock').checked,live:!!liveTimer}));}catch(e){}
+}
+function loadPrefs(){
+  try{
+    const r=localStorage.getItem(PK);if(!r)return null;
+    const p=JSON.parse(r);
+    if(p.loc)$('loc').value=p.loc;
+    ['rad','per','mag','orden','verMag','nmode','nestR'].forEach(k=>{if(p[k])$(k).value=p[k];});
+    if(typeof p.zLock==='boolean')$('zLock').checked=p.zLock;
+    $('nrWrap').style.display=$('nmode').value==='fixed'?'':'none';
+    return p;
+  }catch(e){return null;}
+}
+$('zLock').addEventListener('change',savePrefs);
+
+/* ---------- MÓDULO ALERTA TEMPRANA ---------- */
+const mapE=L.map('mapE',{scrollWheelZoom:false}).setView([37.1,-3.6],9);
+baseLayer(()=>{osmDark().addTo(mapE);}).addTo(mapE);
+let epiM=null,usrM=null,epiLL=null,usrLL=null,wP=null,wS=null,connL=null,anim=null,eHome=null;
+['eMag','eDep','eDel','eSpd'].forEach(id=>{
+  const el=$(id),out=$(id+'V');
+  el.addEventListener('input',()=>{out.textContent=id==='eMag'?(+el.value).toFixed(1):id==='eDel'?(+el.value).toFixed(1):el.value;});
+});
+function setEpi(la,lo,lb){
+  epiLL=[la,lo];
+  if(epiM)mapE.removeLayer(epiM);
+  epiM=L.circleMarker(epiLL,{radius:7,color:'#e8542a',weight:2,fillColor:'#e8542a',fillOpacity:1}).addTo(mapE).bindTooltip(`Epicentro: ${lb}`);
+  linkE();
+}
+function setUsr(la,lo,lb){
+  usrLL=[la,lo];
+  if(usrM)mapE.removeLayer(usrM);
+  usrM=L.circleMarker(usrLL,{radius:7,color:'#6fb3c7',weight:2,fillColor:'#6fb3c7',fillOpacity:1}).addTo(mapE).bindTooltip(`Tú: ${lb}`);
+  linkE();
+}
+function linkE(){
+  if(connL)mapE.removeLayer(connL);
+  if(epiLL&&usrLL){
+    connL=L.polyline([epiLL,usrLL],{color:'#9a9d92',weight:1,dashArray:'3 5'}).addTo(mapE);
+    mapE.fitBounds(connL.getBounds(),{padding:[40,40]});
+    eHome={center:mapE.getCenter(),zoom:mapE.getZoom()};
+  }
+}
+$('eReset').addEventListener('click',()=>{ if(eHome)mapE.setView(eHome.center,eHome.zoom); });
+mapE.on('click',e=>{
+  if(e.originalEvent.shiftKey)setUsr(e.latlng.lat,e.latlng.lng,'Punto elegido');
+  else setEpi(e.latlng.lat,e.latlng.lng,'Punto elegido');
+});
+$('eEpiB').addEventListener('click',async()=>{
+  try{const g=await geocode($('eEpi').value.trim());setEpi(g.lat,g.lon,g.label);}catch(e){alert(e.message);}
+});
+$('eUsrB').addEventListener('click',async()=>{
+  try{const g=await geocode($('eUsr').value.trim());setUsr(g.lat,g.lon,g.label);}catch(e){alert(e.message);}
+});
+// Rellena el selector con sismos reales del catálogo cargado
+function fillEewSources(){
+  const s=$('eSrc');
+  const top=[...S.events].sort((a,b)=>b.mag-a.mag).slice(0,12);
+  s.innerHTML=`<option value="">— del catálogo —</option>`+
+    top.map((e,i)=>`<option value="${i}">M${e.mag.toFixed(1)} · ${e.place} · ${fmtRel(e.time)}</option>`).join('');
+  s.onchange=()=>{
+    const e=top[+s.value];
+    if(!e)return;
+    $('eMag').value=Math.min(8,Math.max(3,e.mag));$('eMagV').textContent=e.mag.toFixed(1);
+    const d=isFinite(e.depth)?Math.max(1,Math.min(100,e.depth)):8;
+    $('eDep').value=d;$('eDepV').textContent=d.toFixed(0);
+    setEpi(e.lat,e.lon,e.place);
+  };
+}
+function eLog(cls,t,m){
+  const l=$('eLog');
+  if(l.querySelector('span'))l.innerHTML='';
+  const d=document.createElement('div');
+  d.innerHTML=`<span style="color:var(--ink-dim);display:inline-block;min-width:56px">${t}</span><span class="${cls}">${m}</span>`;
+  l.appendChild(d);l.scrollTop=l.scrollHeight;
+}
+$('eRun').addEventListener('click',()=>{
+  if(!epiLL||!usrLL){alert('Coloca epicentro y tu ubicación.');return;}
+  if(anim)cancelAnimationFrame(anim);
+  if(wP)mapE.removeLayer(wP); if(wS)mapE.removeLayer(wS);
+  $('eLog').innerHTML='';
+  const mag=+$('eMag').value,dep=+$('eDep').value,del=+$('eDel').value,spd=+$('eSpd').value;
+  const epiD=hav(epiLL[0],epiLL[1],usrLL[0],usrLL[1]);
+  const hyp=Math.sqrt(epiD*epiD+dep*dep);
+  const tP=hyp/Vp,tS=hyp/Vs,warn=tS-del;
+  $('eD').textContent=`${epiD.toFixed(0)} km`;
+  $('eP').textContent=fmtSec(tP);
+  $('eS').textContent=fmtSec(tS);
+  const big=$('eBig');
+  if(warn>0){ big.textContent=fmtSec(warn);big.style.color=warn>15?'var(--safe)':'var(--amber)';
+    $('eBigL').textContent='de margen entre la alerta y la llegada de las ondas S.'; }
+  else{ big.textContent='Sin aviso útil';big.style.color='var(--alert)';
+    $('eBigL').textContent='Zona ciega: las ondas S llegan antes de que la red pueda avisar.'; }
+  wP=L.circle(epiLL,{radius:1,color:'#6fb3c7',weight:2,fillOpacity:.03,dashArray:'2 4'}).addTo(mapE);
+  wS=L.circle(epiLL,{radius:1,color:'#e8542a',weight:2,fillOpacity:.05}).addTo(mapE);
+  eLog('',' 0,0 s',`Terremoto M${mag.toFixed(1)} a ${dep} km de profundidad.`);
+  const t0=performance.now();let a=false,p=false,s=false;
+  const step=now=>{
+    const t=(now-t0)/1000*spd;
+    wP.setRadius(Math.min(t*Vp*1000,4e6));wS.setRadius(Math.min(t*Vs*1000,4e6));
+    if(!a&&t>=del){eLog('',fmtSec(del),`<b style="color:var(--amber)">ALERTA EMITIDA</b> — ${warn>0?`quedan ${fmtSec(warn)}`:'ya es tarde para tu ubicación'}.`);a=true;}
+    if(!p&&t>=tP){eLog('',fmtSec(tP),'<span style="color:var(--cyan)">Llegan ondas P</span>: temblor leve.');p=true;}
+    if(!s&&t>=tS){eLog('',fmtSec(tS),'<span style="color:var(--alert)"><b>Llegan ondas S</b></span>: sacudida fuerte.');s=true;}
+    if(t<tS+3)anim=requestAnimationFrame(step);
+  };
+  anim=requestAnimationFrame(step);
+});
+
+/* ---------- MÓDULO CORRELACIÓN ---------- */
+const REGIONS={
+  med:{n:'Mediterráneo',bb:{la0:32,la1:47,lo0:-10,lo1:40},c:{lat:39.5,lon:15}},
+  iber:{n:'Península Ibérica',bb:{la0:36,la1:44,lo0:-9.5,lo1:3.5},c:{lat:40,lon:-3.5}},
+  jap:{n:'Japón',bb:{la0:30,la1:46,lo0:129,lo1:146},c:{lat:37,lon:138}},
+  cal:{n:'California',bb:{la0:32,la1:42,lo0:-125,lo1:-114},c:{lat:37,lon:-120}}
+};
+const NSIM=5000,EXC=1000;
+function cLog(m,c){const l=$('cLog');const d=document.createElement('div');if(c)d.className=c;d.textContent=m;l.appendChild(d);l.scrollTop=l.scrollHeight;}
+async function fetchUSGSChunked(p,label,bb){
+  const out=[];let cur=new Date(p.start);const end=new Date(p.end);
+  while(cur<end){
+    const nx=new Date(Math.min(new Date(cur).setFullYear(cur.getFullYear()+2),end.getTime()));
+    const q=new URLSearchParams({format:'csv',starttime:cur.toISOString().slice(0,10),
+      endtime:nx.toISOString().slice(0,10),minmagnitude:p.minMag,orderby:'time-asc'});
+    if(bb){q.set('minlatitude',bb.la0);q.set('maxlatitude',bb.la1);q.set('minlongitude',bb.lo0);q.set('maxlongitude',bb.lo1);}
+    const r=await fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?${q}`);
+    if(!r.ok)throw new Error(`El USGS rechazó la consulta (${r.status}).`);
+    const lines=(await r.text()).trim().split('\n'),hd=lines[0].split(',');
+    const iT=hd.indexOf('time'),iA=hd.indexOf('latitude'),iO=hd.indexOf('longitude'),iM=hd.indexOf('mag');
+    for(let i=1;i<lines.length;i++){
+      const c=lines[i].split(','),t=Date.parse(c[iT]);
+      if(isFinite(t))out.push({t,lat:+c[iA],lon:+c[iO],mag:+c[iM]});
+    }
+    cLog(`  ${label}: ${cur.getFullYear()}–${nx.getFullYear()} → ${out.length}`);
+    cur=nx;await new Promise(r=>setTimeout(r,120));
+  }
+  return out.sort((a,b)=>a.t-b.t);
+}
+function countWin(times,starts,win){
+  let tot=0;
+  for(const s of starts){
+    const e=s+win;let lo=0,hi=times.length;
+    while(lo<hi){const m=(lo+hi)>>1;if(times[m]<s)lo=m+1;else hi=m;}
+    let i=lo;while(i<times.length&&times[i]<e){tot++;i++;}
+  }
+  return tot;
+}
+function drawHist(cv,sims,obs){
+  const P=prep(cv);if(!P)return;
+  const{c,w,h}=P,p={l:38,r:12,t:12,b:28};
+  const lo=Math.min(...sims,obs),hi=Math.max(...sims,obs);
+  const nb=Math.min(40,Math.max(10,hi-lo+1)),bw=(hi-lo)/nb||1;
+  const bins=new Array(nb).fill(0);
+  sims.forEach(v=>{let b=Math.floor((v-lo)/bw);if(b>=nb)b=nb-1;if(b<0)b=0;bins[b]++;});
+  const mx=Math.max(...bins);
+  const X=v=>p.l+(v-lo)/((hi-lo)||1)*(w-p.l-p.r),Y=n=>h-p.b-(n/mx)*(h-p.t-p.b);
+  c.strokeStyle='#2b2f28';c.lineWidth=1;
+  c.beginPath();c.moveTo(p.l,p.t);c.lineTo(p.l,h-p.b);c.lineTo(w-p.r,h-p.b);c.stroke();
+  c.fillStyle='#3d4a4d';
+  bins.forEach((n,i)=>{if(!n)return;const x0=X(lo+i*bw),x1=X(lo+(i+1)*bw);
+    c.fillRect(x0,Y(n),Math.max(1,x1-x0-1),h-p.b-Y(n));});
+  c.strokeStyle='#e8542a';c.lineWidth=2.5;
+  c.beginPath();c.moveTo(X(obs),p.t);c.lineTo(X(obs),h-p.b);c.stroke();
+  c.fillStyle='#e8542a';c.font='10px IBM Plex Mono, monospace';c.textAlign='center';
+  c.fillText(`observado: ${obs}`,Math.min(w-p.r-30,Math.max(p.l+30,X(obs))),p.t+10);
+  c.fillStyle='#9a9d92';c.font='9px IBM Plex Mono, monospace';
+  c.fillText(lo.toFixed(0),p.l,h-p.b+13);c.fillText(hi.toFixed(0),w-p.r,h-p.b+13);
+  c.textAlign='left';c.fillText('simulaciones aleatorias',p.l+6,h-4);
+}
+$('cRun').addEventListener('click',async()=>{
+  const btn=$('cRun');btn.disabled=true;$('cLog').innerHTML='';$('cOut').hidden=true;
+  const mm=$('cMag').value,win=parseFloat($('cWin').value),yrs=parseInt($('cYrs').value,10);
+  const reg=REGIONS[$('cReg').value];
+  const end=new Date(),start=new Date(end);start.setFullYear(start.getFullYear()-yrs);
+  const winMs=win*86400000;
+  try{
+    cLog(`Descargando sismos globales M≥${mm}…`);
+    const all=await fetchUSGSChunked({start:start.toISOString(),end:end.toISOString(),minMag:mm},'global',null);
+    const trig=all.filter(e=>hav(e.lat,e.lon,reg.c.lat,reg.c.lon)>EXC);
+    cLog(`→ ${all.length} sismos; ${all.length-trig.length} descartados por estar a menos de ${EXC} km de ${reg.n}.`,'ok');
+    if(trig.length<8)throw new Error('Muy pocos disparadores para un contraste con potencia. Baja la magnitud o amplía el periodo.');
+    cLog(`Descargando catálogo de ${reg.n} M≥4…`);
+    const rcv=await fetchUSGSChunked({start:start.toISOString(),end:end.toISOString(),minMag:'4.0'},reg.n,reg.bb);
+    cLog(`→ ${rcv.length} sismos.`,'ok');
+    if(rcv.length<100)throw new Error('Catálogo receptor insuficiente.');
+    const times=rcv.map(e=>e.t),t0=start.getTime(),t1=end.getTime()-winMs;
+    const obs=countWin(times,trig.map(e=>e.t),winMs);
+    cLog(`Simulando ${NSIM} conjuntos aleatorios…`);
+    const sims=new Array(NSIM);
+    for(let s=0;s<NSIM;s++){
+      const st=new Array(trig.length);
+      for(let i=0;i<trig.length;i++)st[i]=t0+Math.random()*(t1-t0);
+      sims[s]=countWin(times,st,winMs);
+      if(s%1000===0&&s>0)await new Promise(r=>setTimeout(r,0));
+    }
+    sims.sort((a,b)=>a-b);
+    const mean=sims.reduce((a,b)=>a+b,0)/NSIM;
+    const sd=Math.sqrt(sims.reduce((s,v)=>s+(v-mean)**2,0)/NSIM);
+    const pH=(sims.filter(v=>v>=obs).length+1)/(NSIM+1),pL=(sims.filter(v=>v<=obs).length+1)/(NSIM+1);
+    const p2=Math.min(1,2*Math.min(pH,pL)),z=sd>0?(obs-mean)/sd:0;
+    const exc=mean>0?(obs/mean-1)*100:0,sig=p2<.05;
+    const pct=q=>sims[Math.floor(q*NSIM)];
+    $('cOut').innerHTML=`
+      <div class="panel"><div class="cards">
+        <div class="cell"><div class="k">Disparadores</div><div class="v">${trig.length}<small>M≥${mm} remotos</small></div></div>
+        <div class="cell"><div class="k">Observado</div><div class="v">${obs}<small>sismos en ventana</small></div></div>
+        <div class="cell"><div class="k">Esperado por azar</div><div class="v">${mean.toFixed(1)}<small>± ${sd.toFixed(1)}</small></div></div>
+        <div class="cell"><div class="k">Diferencia</div><div class="v" style="color:${Math.abs(z)>2?'var(--alert)':'var(--ink)'}">${exc>=0?'+':''}${exc.toFixed(1)}%<small>z = ${z.toFixed(2)}</small></div></div>
+        <div class="cell"><div class="k">p-valor</div><div class="v" style="color:${sig?'var(--alert)':'var(--safe)'}">${p2<.001?'<0,001':p2.toFixed(3)}<small>bilateral</small></div></div>
+      </div></div>
+      <div class="panel"><div class="pad"><h2>Distribución nula</h2>
+        <p class="cnote">Histograma: sismos que aparecen en ventanas colocadas al azar. Línea roja: lo observado tras los grandes terremotos remotos.</p>
+        <canvas id="qC"></canvas></div></div>
+      <div class="panel"><div class="verdict ${sig?'bad':'good'}">
+        <h3>${sig?'Señal detectada':'Sin señal detectable'} (p = ${p2<.001?'<0,001':p2.toFixed(3)})</h3>
+        ${sig
+          ? `Se observa ${z>0?'un exceso':'un déficit'} significativo: ${obs} eventos frente a ${mean.toFixed(1)} esperables por azar.
+             <br><br><b>Antes de concluir:</b> un p&lt;0,05 con una sola configuración no basta. Si has ido cambiando parámetros
+             hasta que salió significativo, eso es <i>p-hacking</i>: con 20 combinaciones, una da p&lt;0,05 por azar. Repite con
+             otras ventanas y umbrales, y comprueba que el exceso no venga de una sola secuencia que coincidió temporalmente.`
+          : `Los ${obs} sismos observados son compatibles con los ${mean.toFixed(1)} ± ${sd.toFixed(1)} que salen colocando las
+             mismas ventanas al azar. La diferencia (${exc>=0?'+':''}${exc.toFixed(1)} %) está dentro del ruido.
+             <br><br>Estos datos <b>no respaldan</b> que la actividad remota altere la de ${reg.n}, en línea con la literatura.
+             Ojo: «no detectado» no es «demostrado que no existe» — un catálogo de M≥4 no ve los microsismos donde sí se
+             documenta el disparo dinámico.`}
+      </div></div>
+      <div class="panel">
+        <table><thead><tr><th>Referencia</th><th>Sismos en ventana</th></tr></thead><tbody>
+          <tr><td>Percentil 2,5 (azar)</td><td class="n">${pct(.025)}</td></tr>
+          <tr><td>Mediana (azar)</td><td class="n">${pct(.5)}</td></tr>
+          <tr><td>Percentil 97,5 (azar)</td><td class="n">${pct(.975)}</td></tr>
+          <tr style="background:var(--panel-2)"><td><b>Observado</b></td><td class="n"><b>${obs}</b></td></tr>
+        </tbody></table>
+        <div class="note"><b>Limitaciones.</b> Usa catálogo de magnitudes, no formas de onda: los estudios que sí detectan
+        disparo dinámico ven microsismos de M1–M2 invisibles aquí. La región es un rectángulo, no un conjunto de fallas.
+        Las ventanas aleatorias pueden caer dentro de series de réplicas locales, lo que ensancha la distribución nula
+        (test conservador) y el catálogo receptor no está declusterizado.</div>
+      </div>`;
+    $('cOut').hidden=false;
+    try{drawHist($('qC'),sims,obs);}catch(e){console.warn(e);}
+    cLog('Análisis completado.','ok');
+  }catch(e){ cLog('Error: '+e.message,'er'); }
+  finally{ btn.disabled=false; }
+});
+
+
+/* ---------- Formulario, versión, fechas ---------- */
+const VERSION='1.2', VERDATE='2026-12-22';
+function paintVersion(){
+  const d=new Date(VERDATE);
+  $('verDate').textContent=t('actualizado el ','updated ')+
+    d.toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'});
+}
+// El contexto técnico se rellena solo: convierte "no me funciona" en algo accionable.
+// No recoge nada personal, solo lo que el usuario ya tiene en pantalla.
+function fillCtx(){
+  const act=navBtns.find(b=>b.getAttribute('aria-selected')==='true');
+  const ctx=[`v${VERSION}`,`lang=${LANG}`,
+    `modulo=${act?act.id:'?'}`,
+    `zona=${$('loc').value}`,`radio=${$('rad').value}km`,
+    `periodo=${$('per').value}d`,`magmin=${$('mag').value}`,
+    `fuente=${S.source||'-'}`,`eventos=${S.events.length}`,
+    `nidos=${S.nests.filter(n=>n.members.length>=2).length}`,
+    `pantalla=${innerWidth}x${innerHeight}`].join(' · ');
+  $('ctctx').value=ctx;
+  $('hctx').textContent=t('Se adjuntará automáticamente: ','Automatically attached: ')+ctx;
+}
+$('ctform').addEventListener('submit',fillCtx);
+['loc','rad','per','mag'].forEach(id=>$(id).addEventListener('change',fillCtx));
+
+function applyFormLang(){
+  $('cttl').textContent=t('¿Has visto un error?','Spotted something wrong?');
+  $('cintro').innerHTML=t(
+    `Los métodos son estándar, pero la implementación es mía y puede fallar. Si algo no cuadra
+     —un cálculo, una traducción, un texto confuso— cuéntamelo. No busco validación: busco que
+     esté bien hecho.<br><br><b>Para saber qué hacer ante un terremoto, no me escribas a mí:</b>
+     consulta a tu servicio sismológico oficial o llama a emergencias.`,
+    `The methods are standard, but the implementation is mine and it can fail. If something doesn't
+     add up — a calculation, a translation, a confusing sentence — tell me. I'm not looking for
+     validation, I'm looking for this to be right.<br><br><b>For what to do during an earthquake,
+     don't write to me:</b> check your official seismological service or call emergency services.`);
+  $('lmail').textContent=t('Tu correo (opcional)','Your email (optional)');
+  $('ctmail').placeholder=t('para poder responderte','so I can reply');
+  $('lmsg').textContent=t('Qué has visto','What you saw');
+  $('ctsend').textContent=t('Enviar','Send');
+  paintVersion();fillCtx();
+}
+
+/* ---------- Arranque ---------- */
+window.addEventListener('resize',()=>{
+  clearTimeout(window.__rz);
+  window.__rz=setTimeout(()=>{
+    if(!$('m-nest').hidden){renderMig();}
+    if(!$('m-fc').hidden){renderOm();renderGRTab();}
+  },220);
+});
+document.documentElement.lang=LANG;
+syncLangBtns();applyStatic();
+const prefs=loadPrefs();
+run().then(()=>{ if(prefs&&prefs.live)$('live').click(); });
+</script>
+
+</body>
+</html>
