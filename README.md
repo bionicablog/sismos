@@ -12,8 +12,9 @@ Soy Julián Urrea. Mi formación es en ortopedia técnica y este es un proyecto 
 
 ```
 sismos/
-├── index.html    # Todo: HTML, CSS y JS en un solo archivo
-├── LICENSE       # MIT, para el código
+├── index.html      # La web: HTML, CSS y JS
+├── municipios.js   # Municipios de España, con sus coordenadas
+├── LICENSE         # MIT, para el código
 └── README.md
 ```
 
@@ -48,12 +49,32 @@ Carga por CDN: Leaflet 1.9.4, Google Fonts (Barlow Condensed + IBM Plex Mono).
 1. **EMSC/SeismicPortal** en Europa y el Mediterráneo.
 2. **USGS** en el resto. Si uno falla, se prueba el otro.
 3. **OpenStreetMap** para el mapa de fondo, con su atribución visible y enlazada.
-
-Los lugares se buscan en una lista incluida en la web: el nombre que escribes no se envía a ningún buscador.
+4. **Nomenclátor del CNIG** para buscar municipios. Va incluido en la web: el nombre que escribes no se envía a ningún buscador.
 
 El aviso de privacidad de la web explica qué recibe cada servicio.
 
 USGS es dominio público. EMSC es CC BY 4.0. OpenStreetMap, ODbL.
+
+### Municipios de España
+
+`municipios.js` es una obra derivada de NGMEP CC-BY 4.0 [ign.es](https://www.ign.es/).
+
+- **Origen:** [Nomenclátor Geográfico de Municipios y Entidades de Población](https://centrodedescargas.cnig.es/CentroDescargas/nomenclator-geografico-municipios-entidades-poblacion),
+  del Instituto Geográfico Nacional, descargado del CNIG. Fichero `MUNICIPIOS.csv`.
+- **Edición:** 31 de marzo de 2026. Descarga del 1 de enero de 2027.
+- **Licencia:** la de la Orden FOM/2807/2015, compatible con CC BY 4.0. Obliga a citar el origen. La licencia MIT de este repositorio no cubre estos datos.
+- **Qué contiene:** 8.132 registros, incluidas Ceuta y Melilla. No incluye pueblos, barrios ni pedanías que no sean municipio.
+
+Cambios sobre el CSV:
+
+1. Conversión de Windows-1252 a UTF-8.
+2. Solo quedan `COD_INE`, `NOMBRE_ACTUAL`, `PROVINCIA`, `LATITUD_ETRS89_REGCAN95` y `LONGITUD_ETRS89_REGCAN95`.
+3. El código se reduce a sus cinco primeras cifras, las del municipio. Las otras seis son ceros en todos los registros.
+4. Las coordenadas pasan de coma a punto decimal y se redondean a cuatro decimales, unos 11 metros.
+5. Los nombres de provincia se guardan una sola vez y se enlazan por las dos primeras cifras del código.
+
+Los nombres son los oficiales. Si tienen dos formas, como «Xàbia/Jávea», se encuentran por cualquiera de ellas.
+Cuando dos municipios se llaman igual, la web añade la provincia.
 
 ---
 
@@ -70,8 +91,8 @@ GitHub Pages desde la rama `main`, carpeta raíz.
 
 **Contacto.** El correo aparece en `index.html`: en el bloque `contacto`, en el aviso de privacidad y en la constante `MAILTO`.
 
-**Lugares incluidos.** En la lista `LUGARES`: `['Nombre','Nombre en inglés si cambia', lat, lon, 'código-país']`.
-El código de país selecciona el organismo oficial y el número de emergencias.
+**Ciudades internacionales.** En la lista `INTERNACIONALES`: `['Nombre','Nombre en inglés si cambia', lat, lon, 'código-país']`.
+El código de país selecciona el organismo oficial y el número de emergencias. Los municipios de España están en `municipios.js`.
 
 **Recursos oficiales.** En el objeto `RECURSOS`. Si un país no está, se usa un texto genérico
 en vez de inventar un teléfono.

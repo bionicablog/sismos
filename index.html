@@ -81,6 +81,14 @@
 
   .ctrl{ display:grid; grid-template-columns:repeat(auto-fit,minmax(122px,1fr)); gap:11px; align-items:end; }
   label{ display:block; font-family:var(--fd); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-dim); margin-bottom:5px; }
+  /* Sugerencias del buscador */
+  .busca{ position:relative; }
+  .sug{ position:absolute; left:0; top:100%; z-index:1200; min-width:100%; width:max-content; max-width:calc(100vw - 64px);
+    max-height:290px; overflow-y:auto; margin:3px 0 0; padding:0; list-style:none; background:var(--panel-2); border:1px solid var(--ink-dim); }
+  .sug li{ padding:10px 12px; font-size:13px; line-height:1.4; cursor:pointer; color:var(--ink); }
+  .sug li[aria-selected="true"],.sug li:hover{ background:var(--line); color:var(--paper); }
+  .credito{ font-size:10.5px; color:var(--ink-dim); margin:11px 0 0; line-height:1.5; }
+  .credito a{ color:inherit; }
   .hint{ font-size:9.5px; color:var(--ink-dim); margin-top:4px; line-height:1.4; }
   select,input[type=text]{ width:100%; background:var(--bg); border:1px solid var(--line); color:var(--ink); padding:8px 9px; font-family:var(--fm); font-size:12.5px; border-radius:2px; }
   select:focus,input:focus{ outline:2px solid var(--amber); outline-offset:1px; }
@@ -265,12 +273,19 @@
   <!-- Controles compartidos por todos los módulos menos la comparación histórica -->
   <div class="panel" id="sharedCtrl">
     <div class="pad">
-      <p class="intro" data-en="<b>Has there been an earthquake nearby?</b> Pick a place and see which earthquakes were recorded, where the data comes from and what period you are looking at."><b>¿Ha habido algún terremoto cerca?</b> Busca un municipio y mira qué sismos se han registrado, de dónde salen los datos y qué periodo estás viendo.</p>
+      <p class="intro" data-en="<b>Has there been an earthquake nearby?</b> Search for a municipality in Spain or choose an international city from the list. You will see which earthquakes were recorded, where the data comes from and what period you are looking at."><b>¿Ha habido algún terremoto cerca?</b> Busca un municipio de España o elige una ciudad internacional de la lista. Verás qué sismos se han registrado, de dónde salen los datos y qué periodo estás mirando.</p>
       <div class="ctrl">
         <div>
-          <label for="loc" data-en="Place">Municipio o ciudad</label>
-          <input list="ciu" id="loc" type="text" value="Granada" autocomplete="off">
-          <datalist id="ciu"></datalist>
+          <label for="loc" data-en="Municipality in Spain">Municipio de España</label>
+          <div class="busca">
+            <input id="loc" type="text" value="Granada" autocomplete="off" autocapitalize="off" spellcheck="false"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug">
+            <ul id="sug" class="sug" role="listbox" aria-label="Municipios" hidden></ul>
+          </div>
+        </div>
+        <div>
+          <label for="inter" data-en="International city">Ciudad internacional</label>
+          <select id="inter"></select>
         </div>
         <div>
           <label for="rad" data-en="Radius">Radio</label>
@@ -286,6 +301,7 @@
         </div>
         <div><button id="run" class="btn" data-en="Search">Consultar</button></div>
       </div>
+      <p class="credito"><span data-en="Municipalities:">Municipios:</span> <span data-en="derived from">obra derivada de</span> <a href="https://centrodedescargas.cnig.es/CentroDescargas/nomenclator-geografico-municipios-entidades-poblacion" target="_blank" rel="noopener">NGMEP</a> CC-BY 4.0 <a href="https://www.ign.es/" target="_blank" rel="noopener">ign.es</a></p>
     </div>
     <div class="bar">
       <button id="live" class="live" aria-pressed="false"><span class="bulb" aria-hidden="true"></span><span data-en="Live">En directo</span></button>
@@ -439,7 +455,7 @@
       <p><b>En tu navegador se guardan</b> la última zona, el radio, el periodo, la magnitud, las opciones de la lista, del mapa y de los grupos, y el
       idioma si lo cambias. Sirven para recordarlos en la próxima visita y no se envían a ningún servidor mío. Puedes borrarlos desde los datos del
       sitio. El navegador también puede guardar copias temporales del mapa y de otros archivos, como en cualquier web.</p>
-      <p><b>Los lugares se buscan en una lista incluida en la página.</b> El nombre que escribes no se envía a ningún buscador
+      <p><b>Los municipios y las ciudades se buscan en una lista incluida en la página.</b> El nombre que escribes no se envía a ningún buscador
       y la web no pide tu ubicación.</p>
       <p>Algunos de estos servicios pueden estar fuera del Espacio Económico Europeo y aplican sus propias políticas de privacidad.</p>
       <p><b>Si me escribes</b>, uso tu correo solo para responderte y corregir errores, por interés legítimo, y lo conservo un máximo de
@@ -478,6 +494,7 @@
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="municipios.js"></script>
 <script>
 // Sin la librería del mapa no arranca nada: mejor decirlo que dejar «Listo.»
 if(!window.L){
@@ -488,14 +505,8 @@ if(!window.L){
 /* ==================================================================
    NÚCLEO COMPARTIDO
    ================================================================== */
-// Lugares incluidos: [nombre, nombre en inglés si cambia, lat, lon, país]
-const LUGARES=[
-  ['Granada',,37.1773,-3.5986,'es'],['Alhendín',,37.0930,-3.6390,'es'],['Armilla',,37.1447,-3.6206,'es'],
-  ['Atarfe',,37.2222,-3.6889,'es'],['Churriana de la Vega',,37.1428,-3.6469,'es'],['Gójar',,37.1078,-3.6208,'es'],
-  ['Ogíjares',,37.1319,-3.6089,'es'],['Santa Fe',,37.1875,-3.7167,'es'],['Adra',,36.7495,-3.0219,'es'],
-  ['Almería',,36.8381,-2.4597,'es'],['Barcelona',,41.3874,2.1686,'es'],['Las Palmas de Gran Canaria',,28.1235,-15.4363,'es'],
-  ['Lorca',,37.6706,-1.7016,'es'],['Madrid',,40.4168,-3.7038,'es'],['Málaga',,36.7213,-4.4213,'es'],
-  ['Murcia',,37.9922,-1.1307,'es'],['Pamplona',,42.8125,-1.6458,'es'],['Santa Cruz de Tenerife',,28.4636,-16.2518,'es'],
+// Ciudades internacionales: [nombre, nombre en inglés si cambia, lat, lon, país]
+const INTERNACIONALES=[
   ['Atenas','Athens',37.9838,23.7275,'gr'],['Bogotá',,4.7110,-74.0721,'co'],['Catania',,37.5079,15.0830,'it'],
   ['Ciudad de México','Mexico City',19.4326,-99.1332,'mx'],['Estambul','Istanbul',41.0082,28.9784,'tr'],
   ['Katmandú','Kathmandu',27.7172,85.3240,'np'],["L'Aquila",,42.3498,13.3995,'it'],['Lima',,-12.0464,-77.0428,'pe'],
@@ -503,14 +514,42 @@ const LUGARES=[
   ['Osaka',,34.6937,135.5023,'jp'],['Reikiavik','Reykjavik',64.1466,-21.9426,'is'],['Roma','Rome',41.9028,12.4964,'it'],
   ['San Francisco',,37.7749,-122.4194,'us'],['Santiago de Chile',,-33.4489,-70.6693,'cl'],['Tokio','Tokyo',35.6895,139.6917,'jp'],
   ['Wellington',,-41.2866,174.7756,'nz']
-];
-// Se busca sin distinguir tildes ni mayúsculas, en los dos idiomas
-const clave=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'").trim().replace(/\s+/g,' ').toLowerCase();
+].map(([es,en,lat,lon,cc])=>({es,en:en||es,lat,lon,cc,inter:true}));
+// Se busca sin distinguir tildes, mayúsculas ni guiones
+const clave=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'").replace(/-/g,' ').trim().replace(/\s+/g,' ').toLowerCase();
+/* Municipios de España: vienen de municipios.js, que se carga con la página.
+   «Xàbia/Jávea» se encuentra por el nombre completo o por cualquiera de los dos. */
+const MUNICIPIOS=(window.NGMEP?NGMEP.municipios.trim().split('\n'):[]).map(f=>{
+  const[cod,n,la,lo]=f.split('|');
+  return{cod,es:n,en:n,prov:NGMEP.provincias[cod.slice(0,2)],lat:+la,lon:+lo,cc:'es',
+    claves:[...new Set([n,...n.split('/')].map(clave))]};
+});
 const INDICE=new Map();
-LUGARES.forEach(l=>{INDICE.set(clave(l[0]),l);if(l[1])INDICE.set(clave(l[1]),l);});
-const nombreLugar=l=>t(l[0],l[1]||l[0]);
+const apunta=(k,l)=>{const v=INDICE.get(k);if(!v)INDICE.set(k,[l]);else if(!v.includes(l))v.push(l);};
+MUNICIPIOS.forEach(m=>m.claves.forEach(k=>apunta(k,m)));
+// Si hay otro municipio con el mismo nombre, se añade la provincia
+MUNICIPIOS.forEach(m=>{if(m.claves.some(k=>INDICE.get(k).length>1))m.es=m.en=`${m.es} (${m.prov})`;});
+MUNICIPIOS.forEach(m=>apunta(clave(m.es),m));
+INTERNACIONALES.forEach(l=>{apunta(clave(l.es),l);apunta(clave(l.en),l);});
+const nombreLugar=l=>t(l.es,l.en);
+// Primero los que empiezan por lo escrito, luego los que tienen una palabra que empieza así
+function sugiere(txt,max=8){
+  const k=clave(txt);
+  if(k.length<2)return[];
+  const a=[],b=[],c=[];
+  for(const m of MUNICIPIOS){
+    const ks=[...m.claves,clave(m.es)];
+    if(m.claves.includes(k))a.push(m);
+    else if(ks.some(x=>x.startsWith(k)))b.push(m);
+    else if(ks.some(x=>x.includes(' '+k)))c.push(m);
+  }
+  const ord=(x,y)=>x.es.localeCompare(y.es,'es');
+  return[...a.sort(ord),...b.sort(ord),...c.sort(ord)].slice(0,max);
+}
 function pintaLugares(){
-  $('ciu').replaceChildren(...LUGARES.map(l=>{const o=document.createElement('option');o.value=nombreLugar(l);return o;}));
+  const s=$('inter'),v=s.value;
+  s.replaceChildren(new Option(t('Elige una…','Choose one…'),''),...INTERNACIONALES.map(l=>new Option(nombreLugar(l),l.es)));
+  s.value=v;
 }
 
 
@@ -600,9 +639,14 @@ function magColor(m){ return m<2?'#5f8f6b':m<3?'#8fa05a':m<4?'#d9a441':m<5?'#e88
 
 // El lugar se busca en la lista local: el nombre escrito no sale del navegador
 function buscaLugar(n){
-  const l=INDICE.get(clave(n));
-  if(!l)throw Object.assign(falla(`«${n}» no está en la lista de lugares.`,`"${n}" is not in the list of places.`),{lugar:true});
-  return{lat:l[2],lon:l[3],cc:l[4],get label(){return esc(nombreLugar(l));}};
+  const fallo=(es,en)=>Object.assign(falla(es,en),{lugar:true});
+  if(!MUNICIPIOS.length)throw fallo('No se ha podido cargar la lista de municipios. Recarga la página.','The list of municipalities could not be loaded. Reload the page.');
+  const ls=INDICE.get(clave(n))||[];
+  if(ls.length>1)throw fallo(`Hay ${ls.length} municipios llamados «${n}». Elige la provincia.`,`There are ${ls.length} municipalities called "${n}". Choose the province.`);
+  if(!ls.length)throw fallo(n?`No hay ningún municipio de España con el nombre «${n}».`:'Escribe el nombre de un municipio.',
+    n?`There is no municipality in Spain called "${n}".`:'Type the name of a municipality.');
+  const l=ls[0];
+  return{lat:l.lat,lon:l.lon,cc:l.cc,lugar:l,get label(){return esc(nombreLugar(l));}};
 }
 
 /* Recursos oficiales por país. No invento teléfonos: si el país no está en la
@@ -1097,7 +1141,7 @@ const VERNOTAS={
 };
 
 const sinLista=()=>S.estado==='error'?t('No se han podido obtener los datos.','The data could not be loaded.')
-  :S.estado==='lugar'?t('Elige un lugar de la lista.','Pick a place from the list.')
+  :S.estado==='lugar'?t('Elige un municipio o una ciudad en el buscador.','Choose a municipality or a city in the search box.')
   :S.estado==='ok'?t('Ningún sismo registrado con estos filtros.','No earthquakes recorded with these filters.')
   :t('Consultando los datos…','Loading data…');
 function renderMap(fresh){
@@ -1603,8 +1647,8 @@ function renderSummary(){
           `<b>The data could not be loaded.</b> ${S.error[1]}<br>This does not mean there have been no
            earthquakes. Try again or check the official source.`)
       : S.estado==='lugar'
-      ? t(`<b>${S.error[0]}</b><br>De momento puedes elegir entre estos: ${LUGARES.map(l=>esc(l[0])).join(', ')}.`,
-          `<b>${S.error[1]}</b><br>For now you can choose from these: ${LUGARES.map(l=>esc(l[1]||l[0])).join(', ')}.`)
+      ? t(`<b>${S.error[0]}</b><br>Busca un municipio de España o elige una ciudad internacional de la lista.`,
+          `<b>${S.error[1]}</b><br>Search for a municipality in Spain or choose an international city from the list.`)
       : S.estado==='ok'
       ? t(`<b>Ningún terremoto registrado con estos filtros</b> en ${zona} en los últimos ${S.days} días, según ${S.source}.<br>
            Puede haber sismos que el catálogo no recoja. Prueba con más radio, más días o menos magnitud.`,
@@ -1742,6 +1786,7 @@ async function run(opts){
   try{
     if(!silent)setStatus([`Consultando ${name}…`,`Searching ${name}…`]);
     g=buscaLugar(name);
+    $('inter').value=g.lugar.inter?g.lugar.es:'';
     const{events:raw,source}=await fetchCatalog({...g,radiusKm},days,minMag,ctl.signal);
     // Se asigna todo junto: zona y periodo no cambian si la consulta falla
     S.center=g;S.days=days;S.minMag=minMag;S.estado='ok';
@@ -1791,7 +1836,7 @@ async function run(opts){
       return;
     }
     // Consulta nueva fallida: no se dejan en pantalla los datos de la anterior
-    S.estado=e.lugar?'lugar':'error';S.error=msg.map(esc);S.center=g;S.events=[];S.nests=[];S.first=false;S.seen=new Set();lastUpd=null;
+    S.estado=e.lugar?'lugar':'error';if(e.lugar){$('inter').value='';if(!(opts&&opts.inicio))abreSug();}S.error=msg.map(esc);S.center=g;S.events=[];S.nests=[];S.first=false;S.seen=new Set();lastUpd=null;
     if(centerMk)map.removeLayer(centerMk);
     if(ringLayer)map.removeLayer(ringLayer);
     renderSummary();renderMap();renderNests();renderMig();renderOm();renderGRTab();paintUpd();
@@ -1816,7 +1861,42 @@ document.addEventListener('visibilitychange',()=>{
   else if(!document.hidden&&$('live').dataset.r){delete $('live').dataset.r;$('live').click();}
 });
 $('run').addEventListener('click',()=>run());
-$('loc').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
+/* ---------- Sugerencias del buscador: todo ocurre en el navegador ---------- */
+let sugs=[],sugI=-1;
+function cierraSug(){sugs=[];sugI=-1;$('sug').hidden=true;$('loc').setAttribute('aria-expanded','false');$('loc').removeAttribute('aria-activedescendant');}
+function marcaSug(i){
+  sugI=i;
+  [...$('sug').children].forEach((li,j)=>{li.setAttribute('aria-selected',j===i);if(j===i)li.scrollIntoView({block:'nearest'});});
+  if(i>=0)$('loc').setAttribute('aria-activedescendant','sug'+i);else $('loc').removeAttribute('aria-activedescendant');
+}
+function abreSug(){
+  const l=sugiere($('loc').value);
+  if(!l.length){cierraSug();return;}
+  sugs=l;
+  $('sug').replaceChildren(...l.map((m,i)=>{
+    const li=document.createElement('li');
+    li.id='sug'+i;li.setAttribute('role','option');li.textContent=nombreLugar(m);
+    li.addEventListener('mousedown',e=>e.preventDefault());   // no quitar el foco al campo
+    li.addEventListener('click',()=>eligeLugar(m));
+    return li;
+  }));
+  $('sug').hidden=false;$('loc').setAttribute('aria-expanded','true');marcaSug(-1);
+}
+function eligeLugar(m){$('loc').value=nombreLugar(m);cierraSug();run();}
+$('loc').addEventListener('input',abreSug);
+$('loc').addEventListener('focus',()=>$('loc').select());
+$('loc').addEventListener('blur',cierraSug);
+$('loc').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){if(sugI>=0)eligeLugar(sugs[sugI]);else{cierraSug();run();}}
+  else if(e.key==='Escape')cierraSug();
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();
+    if(!sugs.length){abreSug();return;}
+    marcaSug(e.key==='ArrowDown'?(sugI+1)%sugs.length:(sugI<=0?sugs.length:sugI)-1);
+  }
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.busca')&&e.target!==$('run'))cierraSug();});
+$('inter').addEventListener('change',()=>{const l=INTERNACIONALES.find(x=>x.es===$('inter').value);if(l)eligeLugar(l);});
 ['rad','per','mag'].forEach(id=>$(id).addEventListener('change',()=>{applyStatic();run();}));
 /* ---------- Preferencias ---------- */
 const PK='suite-sismica:v1';
@@ -2018,7 +2098,7 @@ const EN_={
     <p><b>Your browser stores</b> the last area, the radius, the period, the magnitude, the list, map and group options, and the language if you
     change it. They are there so the page remembers them next time, and are not sent to any server of mine. You can delete them from the
     site data. Your browser may also keep temporary copies of the map and other files, as with any website.</p>
-    <p><b>Places are looked up in a list included in the page.</b> The name you type is not sent to any search service, and
+    <p><b>Municipalities and cities are looked up in a list included in the page.</b> The name you type is not sent to any search service, and
     the page does not ask for your location.</p>
     <p>Some of these services may be outside the European Economic Area and apply their own privacy policies.</p>
     <p><b>If you write to me</b>, I use your email only to reply and fix errors, based on legitimate interest, and keep it for a maximum of
@@ -2041,7 +2121,7 @@ window.addEventListener('resize',()=>{
 document.documentElement.lang=LANG;
 syncLangBtns();applyStatic();
 loadPrefs();
-run();          // «En directo» empieza siempre apagado
+run({inicio:true});          // «En directo» empieza siempre apagado
 </script>
 
 </body>
